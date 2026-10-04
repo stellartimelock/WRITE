@@ -1,11 +1,12 @@
 # Write
 
-The documents app for Stellar OS.
+The documents app.
 
-This repository contains two versions:
+This repository contains three versions:
 
 - **Desktop app** (root) — real Electron app for Windows; files stored directly on disk under `OS/Write/`
 - **Web app** (`web/`) — browser version using React + Vite + File System Access API
+- **Android app** (`android/`) — Kotlin + Jetpack Compose; package `com.stellartimelock.write`
 
 ## Desktop quick start
 
