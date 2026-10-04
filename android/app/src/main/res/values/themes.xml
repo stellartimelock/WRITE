@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Base theme — always dark; Compose handles all further theming.
-         Theme.AppCompat.DayNight.NoActionBar is a transitive dep via activity-compose
-         and links reliably against all recent compileSdk targets, unlike
-         android:Theme.Material.NoTitleBar which AAPT2 fails to resolve with
-         AGP 8.5.x + compileSdk 35. All window colors below override the parent. -->
-    <style name="Theme.Write" parent="Theme.AppCompat.DayNight.NoActionBar">
+         Parent is a compileSdk 35 platform style (android.R.style.Theme_DeviceDefault_NoActionBar).
+         Theme.AppCompat.DayNight.NoActionBar is not on this app's resource classpath:
+         activity-compose 1.9.1 does not pull androidx.appcompat. android:Theme.Material.NoTitleBar
+         is not a platform style at all (Material uses NoActionBar, not NoTitleBar). -->
+    <style name="Theme.Write" parent="android:Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">#0D1117</item>
         <item name="android:statusBarColor">#161B22</item>
         <item name="android:navigationBarColor">#0D1117</item>
