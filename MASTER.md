@@ -8,12 +8,13 @@ Canonical reference for this repository.
 
 **Write** is the documents app for Stellar OS. It replaces the documents feature that previously lived inside Stellar OS.
 
-This repository contains **two versions** of Write that Isaac wants kept together:
+This repository contains **three versions** of Write that Isaac wants kept together:
 
 | App | Directory | Description |
 |-----|-----------|-------------|
-| **Desktop** (primary) | `/` (root) | Real Electron desktop app for Windows — files on disk, no browser APIs |
+| **Desktop** (primary) | `/` (root) | Real Electron desktop app for Windows/Linux — files on disk, no browser APIs |
 | **Web** (browser) | `web/` | Vite + React browser app (merged in PR #1) |
+| **Android** (phone) | `android/` | Installable APK — Kotlin + Jetpack Compose, dark theme, large text |
 
 > **Source note:** `stellartimelock/STELLAR_OS` and `stellartimelock/STELLAR_BROWSE` are both private and were not accessible during development. Write was built to match the Stellar OS documents behaviour from the task spec. The save-root convention (`OS/Write/`) is derived from the Stellar OS filesystem layout described in the task brief.
 
@@ -171,12 +172,104 @@ web/
 
 ---
 
+## Android app
+
+An installable Android documents app built with **Kotlin + Jetpack Compose + Material 3**. Matches the desktop Write feature set.  Source lives in `android/`.
+
+### Stack
+
+| Layer | Choice |
+|-------|--------|
+| Language | Kotlin |
+| UI | Jetpack Compose + Material 3 |
+| Storage | Storage Access Framework (`ACTION_OPEN_DOCUMENT_TREE`) — real files via `DocumentFile` |
+| Navigation | Jetpack Navigation Compose |
+| Architecture | `AndroidViewModel` + Kotlin `StateFlow` |
+| Build | Gradle 8 + AGP 8.5 |
+
+### Features
+
+- **Dark theme** — matches desktop/web palette (`#0d1117` background, `#58a6ff` accent)
+- **Large text** — 18 sp monospace in editor, 17 sp in document list
+- **Document list screen** — lists every `.txt`/`.md` file in `OS/Write/`; rename and delete inline
+- **Editor screen** — full-screen `BasicTextField`, word count + character count in status bar
+- **New** — creates `Untitled.txt` (auto-numbered to avoid collisions)
+- **Save** — writes via SAF content resolver; save-indicator dot turns green when dirty
+- **Rename** — dialog, extension preserved
+- **Delete** — confirmation dialog before removal
+- **Save-root picker** — `ACTION_OPEN_DOCUMENT_TREE`; chosen tree URI persisted with takeable permissions
+- **No seed stored** — Write never stores a wallet seed or private key
+
+### Save-root convention
+
+When the user picks a root tree (e.g. `Documents/`), Write creates:
+
+```
+Documents/
+  OS/
+    Write/
+      Untitled.txt
+      My Journal.md
+      …
+```
+
+### Building
+
+```bash
+cd android
+./gradlew assembleDebug          # debug APK → app/build/outputs/apk/debug/
+./gradlew assembleRelease        # release APK (configure keystore first)
+./gradlew bundleRelease          # AAB for Play Store
+```
+
+Or open `android/` in Android Studio.
+
+### Android project structure
+
+```
+android/
+├── settings.gradle.kts
+├── build.gradle.kts
+├── gradlew / gradlew.bat
+├── gradle/
+│   ├── libs.versions.toml        — version catalog
+│   └── wrapper/
+│       └── gradle-wrapper.properties
+└── app/
+    ├── build.gradle.kts
+    └── src/main/
+        ├── AndroidManifest.xml
+        ├── java/com/stellartimelock/write/
+        │   ├── MainActivity.kt   — Compose entry-point, navigation host
+        │   ├── data/
+        │   │   ├── Document.kt
+        │   │   ├── DocumentRepository.kt  — all SAF file I/O
+        │   │   └── WriteViewModel.kt      — UI state + business logic
+        │   └── ui/
+        │       ├── screens/
+        │       │   ├── DocumentListScreen.kt
+        │       │   └── DocumentEditorScreen.kt
+        │       └── theme/
+        │           ├── Color.kt
+        │           ├── Type.kt
+        │           └── Theme.kt
+        └── res/
+            ├── drawable/          — adaptive icon layers
+            ├── mipmap-*/          — launcher icons (all densities)
+            ├── values/strings.xml
+            ├── values/themes.xml
+            └── xml/file_paths.xml
+```
+
+---
+
 ## Branches
 
 | Branch | PR | Description |
 |--------|----|-------------|
 | `cursor/write-app-ae2e` | #1 (merged) | Browser Vite app — now lives at `web/` |
-| `cursor/write-desktop-ae2e` | #2 (draft) | **Current** — Electron desktop app + both apps coexisting |
+| `cursor/write-desktop-ae2e` | #2 (draft) | Electron desktop app + both apps coexisting |
+| `cursor/write-android-bc4f` | #3 (draft) | **Current** — Android installable app |
 
 ---
 
