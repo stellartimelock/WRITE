@@ -16,7 +16,7 @@ This repository keeps **three surfaces** together. There is one Android app.
 | **Web** (browser) | `web/` | Vite + React browser app (merged in PR #1) |
 | **Android** (phone) | `android/` | One installable APK — Kotlin + Jetpack Compose, package `com.stellartimelock.write` |
 
-> **Source note:** `stellartimelock/STELLAR_OS` and `stellartimelock/STELLAR_BROWSE` are private and were not used as source. As of 2026-10-04 those products are obsolete; Write stands on its own.
+> **Source note:** `stellartimelock/STELLAR_OS` and `stellartimelock/STELLAR_BROWSE` are private and were not used as source. As of 2026-10-04 Stellar OS is obsolete; Write stands on its own. Browse is a live app.
 
 **No wallet seed or private key is stored by Write at any time.**
 
