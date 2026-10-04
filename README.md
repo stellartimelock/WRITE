@@ -1,21 +1,25 @@
 # Write
 
-The documents app for Stellar OS — a real Electron desktop application for Windows.
+The documents app for Stellar OS.
 
-Documents are stored as plain `.txt` files under `OS/Write/` in a folder you choose.
+This repository contains two versions:
 
-## Quick start
+- **Desktop app** (root) — real Electron app for Windows; files stored directly on disk under `OS/Write/`
+- **Web app** (`web/`) — browser version using React + Vite + File System Access API
+
+## Desktop quick start
 
 ```bash
 npm install
 npm start
 ```
 
-## Build
+## Web quick start
 
 ```bash
-npm run build:win   # Windows NSIS installer
-npm run build:linux # Linux AppImage
+cd web
+npm install
+npm run dev   # http://localhost:5173
 ```
 
 See [MASTER.md](MASTER.md) for full documentation.
