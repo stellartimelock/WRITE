@@ -178,7 +178,7 @@ fun DocumentListScreen(
             onDismissRequest = { deleteTarget = null },
             containerColor = BackgroundModal,
             title = {
-                Text("Delete "${doc.name}"?", color = TextPrimary, fontSize = 18.sp)
+                Text("Delete \"${doc.name}\"?", color = TextPrimary, fontSize = 18.sp)
             },
             text = {
                 Text(
