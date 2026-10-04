@@ -1,8 +1,9 @@
 package com.stellartimelock.write
 
-import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -24,6 +25,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.stellartimelock.write.data.WriteViewModel
+import com.stellartimelock.write.ui.layout.WriteWindowInsets
 import com.stellartimelock.write.ui.screens.DocumentEditorScreen
 import com.stellartimelock.write.ui.screens.DocumentListScreen
 import com.stellartimelock.write.ui.theme.Background
@@ -35,7 +37,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Android 15 (OnePlus 13R) forces edge-to-edge when targetSdk is 35.
+        // Keep dark bar icons and the existing bar colors on older APIs;
+        // Compose paints those same colors behind the transparent bars.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.parseColor("#161B22")),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.parseColor("#0D1117")),
+        )
         setContent {
             WriteTheme {
                 WriteApp(viewModel = viewModel)
@@ -120,8 +128,7 @@ private fun WriteApp(viewModel: WriteViewModel) {
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .imePadding(),
+                .windowInsetsPadding(WriteWindowInsets.floating),
         )
     }
 }
