@@ -238,7 +238,7 @@ Helpers live only in this app (`android/.../ui/layout/`). They are not a shared 
 - **Document list screen** — lists every `.txt`/`.md` file in `OS/Write/`; rename and delete inline
 - **Editor screen** — full-screen `BasicTextField`, word count + character count in status bar
 - **New** — creates `Untitled.txt` (auto-numbered to avoid collisions)
-- **Save** — writes via SAF content resolver; save-indicator dot turns green when dirty
+- **Save** — writes via SAF content resolver; dirty dot is accent blue, save icon turns green when unsaved
 - **Rename** — dialog, extension preserved
 - **Delete** — confirmation dialog before removal
 - **Save-root picker** — `ACTION_OPEN_DOCUMENT_TREE`; chosen tree URI persisted with takeable permissions
