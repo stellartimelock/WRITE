@@ -1,0 +1,145 @@
+package com.stellartimelock.write.data
+
+import android.app.Application
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class WriteUiState(
+    val rootUri: Uri? = null,
+    val documents: List<Document> = emptyList(),
+    val activeDoc: Document? = null,
+    val editorContent: String = "",
+    val isDirty: Boolean = false,
+    val loading: Boolean = false,
+    val toast: String? = null,
+)
+
+class WriteViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val repo = DocumentRepository(application)
+
+    private val _state = MutableStateFlow(WriteUiState())
+    val state: StateFlow<WriteUiState> = _state.asStateFlow()
+
+    init {
+        val savedUri = repo.getSavedRootUri()
+        if (savedUri != null) {
+            _state.value = _state.value.copy(rootUri = savedUri)
+            refreshDocuments(savedUri)
+        }
+    }
+
+    // ── Root ──────────────────────────────────────────────────────────────────
+
+    fun onRootPicked(uri: Uri) {
+        repo.saveRootUri(uri)
+        _state.value = _state.value.copy(rootUri = uri)
+        refreshDocuments(uri)
+    }
+
+    // ── Document list ─────────────────────────────────────────────────────────
+
+    fun refreshDocuments(uri: Uri? = _state.value.rootUri) {
+        uri ?: return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(loading = true)
+            val docs = withContext(Dispatchers.IO) { repo.listDocuments(uri) }
+            _state.value = _state.value.copy(documents = docs, loading = false)
+        }
+    }
+
+    // ── Open ──────────────────────────────────────────────────────────────────
+
+    fun openDocument(doc: Document) {
+        viewModelScope.launch {
+            val content = withContext(Dispatchers.IO) { repo.readDocument(doc.uri) }
+            _state.value = _state.value.copy(
+                activeDoc = doc,
+                editorContent = content,
+                isDirty = false,
+            )
+        }
+    }
+
+    // ── Edit ──────────────────────────────────────────────────────────────────
+
+    fun onContentChange(text: String) {
+        _state.value = _state.value.copy(editorContent = text, isDirty = true)
+    }
+
+    // ── Save ──────────────────────────────────────────────────────────────────
+
+    fun saveActive() {
+        val doc = _state.value.activeDoc ?: return
+        val content = _state.value.editorContent
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { repo.writeDocument(doc.uri, content) }
+            _state.value = _state.value.copy(isDirty = false, toast = "Saved")
+            refreshDocuments()
+        }
+    }
+
+    // ── New ───────────────────────────────────────────────────────────────────
+
+    fun createDocument(onCreated: (Document) -> Unit = {}) {
+        val uri = _state.value.rootUri ?: return
+        viewModelScope.launch {
+            val doc = withContext(Dispatchers.IO) { repo.createDocument(uri) } ?: return@launch
+            refreshDocuments()
+            _state.value = _state.value.copy(
+                activeDoc = doc,
+                editorContent = "",
+                isDirty = false,
+            )
+            onCreated(doc)
+        }
+    }
+
+    // ── Delete ────────────────────────────────────────────────────────────────
+
+    fun deleteDocument(doc: Document) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { repo.deleteDocument(doc.uri) }
+            val wasActive = _state.value.activeDoc?.uri == doc.uri
+            refreshDocuments()
+            if (wasActive) {
+                _state.value = _state.value.copy(
+                    activeDoc = null,
+                    editorContent = "",
+                    isDirty = false,
+                    toast = "Deleted",
+                )
+            } else {
+                _state.value = _state.value.copy(toast = "Deleted")
+            }
+        }
+    }
+
+    // ── Rename ────────────────────────────────────────────────────────────────
+
+    fun renameDocument(doc: Document, newName: String) {
+        viewModelScope.launch {
+            val updated = withContext(Dispatchers.IO) { repo.renameDocument(doc.uri, newName) }
+                ?: return@launch
+            val wasActive = _state.value.activeDoc?.uri == doc.uri
+            refreshDocuments()
+            if (wasActive) {
+                _state.value = _state.value.copy(activeDoc = updated)
+            }
+            _state.value = _state.value.copy(toast = "Renamed")
+        }
+    }
+
+    // ── Toast ─────────────────────────────────────────────────────────────────
+
+    fun clearToast() {
+        _state.value = _state.value.copy(toast = null)
+    }
+}

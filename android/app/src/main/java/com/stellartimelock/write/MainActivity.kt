@@ -1,0 +1,127 @@
+package com.stellartimelock.write
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.stellartimelock.write.data.WriteViewModel
+import com.stellartimelock.write.ui.screens.DocumentEditorScreen
+import com.stellartimelock.write.ui.screens.DocumentListScreen
+import com.stellartimelock.write.ui.theme.Background
+import com.stellartimelock.write.ui.theme.WriteTheme
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: WriteViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            WriteTheme {
+                WriteApp(viewModel = viewModel)
+            }
+        }
+    }
+}
+
+private object Route {
+    const val LIST = "list"
+    const val EDITOR = "editor"
+}
+
+@Composable
+private fun WriteApp(viewModel: WriteViewModel) {
+    val state by viewModel.state.collectAsState()
+    val navController = rememberNavController()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // Storage Access Framework folder picker
+    val folderPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri != null) {
+            viewModel.onRootPicked(uri)
+        }
+    }
+
+    // Show toasts as snackbars
+    LaunchedEffect(state.toast) {
+        val msg = state.toast
+        if (msg != null) {
+            snackbarHostState.showSnackbar(msg, duration = SnackbarDuration.Short)
+            viewModel.clearToast()
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Background),
+    ) {
+        NavHost(
+            navController = navController,
+            startDestination = Route.LIST,
+            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { -it / 3 }) + fadeOut() },
+            popEnterTransition = { slideInHorizontally(initialOffsetX = { -it / 3 }) + fadeIn() },
+            popExitTransition = { slideOutHorizontally(targetOffsetX = { it }) + fadeOut() },
+        ) {
+            composable(Route.LIST) {
+                DocumentListScreen(
+                    state = state,
+                    onPickRoot = {
+                        folderPicker.launch(null)
+                    },
+                    onNew = {
+                        viewModel.createDocument {
+                            navController.navigate(Route.EDITOR)
+                        }
+                    },
+                    onOpen = { doc ->
+                        viewModel.openDocument(doc)
+                        navController.navigate(Route.EDITOR)
+                    },
+                    onDelete = viewModel::deleteDocument,
+                    onRename = { doc, name -> viewModel.renameDocument(doc, name) },
+                )
+            }
+
+            composable(Route.EDITOR) {
+                DocumentEditorScreen(
+                    state = state,
+                    onBack = { navController.popBackStack() },
+                    onContentChange = viewModel::onContentChange,
+                    onSave = viewModel::saveActive,
+                )
+            }
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .imePadding(),
+        )
+    }
+}
