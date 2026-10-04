@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -79,7 +79,7 @@ fun WriteBottomBar(
             .fillMaxWidth()
             .background(Background),
     ) {
-        Divider(color = Border, thickness = 1.dp)
+        HorizontalDivider(color = Border, thickness = 1.dp)
         Surface(color = BackgroundSide, tonalElevation = 0.dp) {
             Row(
                 modifier = Modifier
