@@ -6,23 +6,42 @@ Canonical reference for this repository.
 
 ## Write
 
-**Write** is the documents app for Stellar OS. It replaces the documents feature that previously lived inside Stellar OS.
+**Write** is a documents app. It is not a module of Stellar OS and does not depend on rebuilding Stellar OS or copying `STELLAR_OS`.
 
-This repository contains **three versions** of Write that Isaac wants kept together:
+This repository keeps **three surfaces** together. There is one Android app.
 
 | App | Directory | Description |
 |-----|-----------|-------------|
-| **Desktop** (primary) | `/` (root) | Real Electron desktop app for Windows/Linux — files on disk, no browser APIs |
+| **Desktop** (primary) | `/` (root) | Electron desktop app for Windows/Linux — files on disk, no browser APIs |
 | **Web** (browser) | `web/` | Vite + React browser app (merged in PR #1) |
-| **Android** (phone) | `android/` | Installable APK — Kotlin + Jetpack Compose, dark theme, large text |
+| **Android** (phone) | `android/` | One installable APK — Kotlin + Jetpack Compose, package `com.stellartimelock.write` |
 
-> **Source note:** `stellartimelock/STELLAR_OS` and `stellartimelock/STELLAR_BROWSE` are both private and were not accessible during development. Write was built to match the Stellar OS documents behaviour from the task spec. The save-root convention (`OS/Write/`) is derived from the Stellar OS filesystem layout described in the task brief.
+> **Source note:** `stellartimelock/STELLAR_OS` and `stellartimelock/STELLAR_BROWSE` are private and were not used as source. As of 2026-10-04 those products are obsolete; Write stands on its own.
+
+**No wallet seed or private key is stored by Write at any time.**
+
+---
+
+## Save-root
+
+The user picks a folder. Write creates `OS/Write/` inside it if that path is missing. Documents are `.txt` and `.md`.
+
+```
+<chosen folder>/
+  OS/              ← created if absent
+    Write/         ← created if absent
+      Untitled.txt
+      My Novel.md
+      …
+```
+
+The same layout is used on desktop (`fs.mkdirSync`), in the browser (File System Access API `getDirectoryHandle(..., { create: true })`), and on Android (Storage Access Framework `DocumentFile.createDirectory`).
 
 ---
 
 ## Desktop app (Electron)
 
-A real desktop application built with **Electron** for Windows (and Linux). All file I/O happens in the Node.js main process via `fs` — no browser storage, no File System Access API, no localStorage.
+A desktop application built with **Electron** for Windows (and Linux). All file I/O happens in the Node.js main process via `fs` — no browser storage, no File System Access API, no localStorage.
 
 **No wallet seed or private key is stored by Write at any time.**
 
@@ -50,19 +69,6 @@ A real desktop application built with **Electron** for Windows (and Linux). All 
 - **Welcome screen** — guides the user to pick a save location or start writing
 - **Persistent settings** — save-root is stored in the app's userData JSON
 
-### Save-root convention
-
-When the user picks a root folder (e.g. `C:\Users\Alice\Documents`), Write creates:
-
-```
-Documents/
-  OS/              ← created if absent
-    Write/         ← created if absent
-      Untitled.txt
-      My Novel.txt
-      …
-```
-
 ### Running the desktop app
 
 ```bash
@@ -82,7 +88,7 @@ npm run build:linux # → dist/ AppImage for Linux
 ├── MASTER.md
 ├── README.md
 ├── assets/
-│   └── icon.svg          — app icon source (convert to .ico for Windows)
+│   └── icon.svg          — app icon source
 └── src/
     ├── main.js           — Electron main process; IPC handlers; file CRUD
     ├── preload.js        — contextBridge surface exposed to renderer
@@ -174,7 +180,9 @@ web/
 
 ## Android app
 
-An installable Android documents app built with **Kotlin + Jetpack Compose + Material 3**. Matches the desktop Write feature set.  Source lives in `android/`.
+One installable Android documents app, built with **Kotlin + Jetpack Compose + Material 3**. Package id is locked: `com.stellartimelock.write`. Version on `main` is **1.0** (`versionCode` 1). Source lives in `android/` only — there is no second Android app.
+
+**No wallet seed or private key is stored by Write at any time.**
 
 ### Stack
 
@@ -185,12 +193,48 @@ An installable Android documents app built with **Kotlin + Jetpack Compose + Mat
 | Storage | Storage Access Framework (`ACTION_OPEN_DOCUMENT_TREE`) — real files via `DocumentFile` |
 | Navigation | Jetpack Navigation Compose |
 | Architecture | `AndroidViewModel` + Kotlin `StateFlow` |
-| Build | Gradle 8 + AGP 8.5 |
+| Build | Gradle 8.7 + AGP 8.5.2 |
+| SDK | `minSdk` 26, `compileSdk` / `targetSdk` 35 |
+
+### Identity and signing
+
+- **applicationId / namespace:** `com.stellartimelock.write`
+- **versionName:** `1.0`
+- **versionCode:** `1`
+- Debug APKs are signed with the existing shared vault debug keystore. Cert SHA-256: `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`. Do not create a new keystore.
+
+### Theme and type
+
+Always dark. Values in `android/app/src/main/res/values/themes.xml` and `MainActivity.enableEdgeToEdge`:
+
+| Surface | Color |
+|---------|-------|
+| Window background | `#0D1117` |
+| Status bar | `#161B22` |
+| Navigation bar | `#0D1117` |
+
+`windowLightStatusBar` is false. Compose palette in `ui/theme/Color.kt` matches (`Background` `#0D1117`, `BackgroundSide` `#161B22`, accent `#58A6FF`).
+
+- Document list names: **17.sp**
+- Editor body: **18.sp** monospace
+- Font scale is not capped. Chrome (`WriteTopBar`) grows with system font scale instead of clipping at Material3's fixed 64.dp `TopAppBar` height.
+
+### Phone layout (PR #7, `e8c4e358`)
+
+Squash-merged as PR #7, commit `e8c4e358`. On a punch-hole phone (OnePlus 13R / CPH2647, Android 15, `targetSdk` 35) the window draws behind the status bar, navigation bar, and display cutout.
+
+What that commit did (already on `main`; do not re-implement):
+
+- Screens consume `WindowInsets.safeDrawing` (status bar, nav bar, cutout, IME) via `WriteWindowInsets` on the list, editor, dialogs, and snackbar.
+- `WriteTopBar` paints `#161B22` behind the status bar / cutout and wraps height with font scale.
+- The editor status strip stays above the nav bar so `#0D1117` remains visible in the nav-bar region.
+- Welcome, empty state, dialogs, and long editor documents scroll.
+- List / editor type sizes stay 17.sp / 18.sp; font scale is not capped.
+
+Helpers live only in this app (`android/.../ui/layout/`). They are not a shared Stellar layout.
 
 ### Features
 
-- **Dark theme** — matches desktop/web palette (`#0d1117` background, `#58a6ff` accent)
-- **Large text** — 18 sp monospace in editor, 17 sp in document list
 - **Document list screen** — lists every `.txt`/`.md` file in `OS/Write/`; rename and delete inline
 - **Editor screen** — full-screen `BasicTextField`, word count + character count in status bar
 - **New** — creates `Untitled.txt` (auto-numbered to avoid collisions)
@@ -198,31 +242,19 @@ An installable Android documents app built with **Kotlin + Jetpack Compose + Mat
 - **Rename** — dialog, extension preserved
 - **Delete** — confirmation dialog before removal
 - **Save-root picker** — `ACTION_OPEN_DOCUMENT_TREE`; chosen tree URI persisted with takeable permissions
-- **No seed stored** — Write never stores a wallet seed or private key
 
-### Save-root convention
-
-When the user picks a root tree (e.g. `Documents/`), Write creates:
-
-```
-Documents/
-  OS/
-    Write/
-      Untitled.txt
-      My Journal.md
-      …
-```
-
-### Building
+### Building and phone install
 
 ```bash
 cd android
 ./gradlew assembleDebug          # debug APK → app/build/outputs/apk/debug/
-./gradlew assembleRelease        # release APK (configure keystore first)
+./gradlew assembleRelease        # release APK
 ./gradlew bundleRelease          # AAB for Play Store
 ```
 
 Or open `android/` in Android Studio.
+
+Install the APK on the phone with **FlipSend from the PC**. That is the install path; USB `adb` is not how this app is installed.
 
 ### Android project structure
 
@@ -230,6 +262,7 @@ Or open `android/` in Android Studio.
 android/
 ├── settings.gradle.kts
 ├── build.gradle.kts
+├── gradle.properties
 ├── gradlew / gradlew.bat
 ├── gradle/
 │   ├── libs.versions.toml        — version catalog
@@ -246,6 +279,9 @@ android/
         │   │   ├── DocumentRepository.kt  — all SAF file I/O
         │   │   └── WriteViewModel.kt      — UI state + business logic
         │   └── ui/
+        │       ├── layout/
+        │       │   ├── WriteChrome.kt         — top/bottom bars, dialogs (PR #7)
+        │       │   └── WriteWindowInsets.kt   — safeDrawing insets (PR #7)
         │       ├── screens/
         │       │   ├── DocumentListScreen.kt
         │       │   └── DocumentEditorScreen.kt
@@ -263,13 +299,19 @@ android/
 
 ---
 
-## Branches
+## What merged
 
-| Branch | PR | Description |
-|--------|----|-------------|
-| `cursor/write-app-ae2e` | #1 (merged) | Browser Vite app — now lives at `web/` |
-| `cursor/write-desktop-ae2e` | #2 (draft) | Electron desktop app + both apps coexisting |
-| `cursor/write-android-bc4f` | #3 (draft) | **Current** — Android installable app |
+On `main` as of 2026-10-04. No open work is tracked as a draft PR.
+
+| PR | Merge commit | What landed |
+|----|--------------|-------------|
+| [#1](https://github.com/stellartimelock/WRITE/pull/1) | `82443b36` | Browser Vite + React app, now in `web/` |
+| [#2](https://github.com/stellartimelock/WRITE/pull/2) | `219b415b` | Electron desktop app at the repo root |
+| [#3](https://github.com/stellartimelock/WRITE/pull/3) | `9e46e17c` | Android Kotlin/Compose app in `android/` |
+| [#4](https://github.com/stellartimelock/WRITE/pull/4) | `d7dd7109` | Debug build theme so the app links |
+| [#5](https://github.com/stellartimelock/WRITE/pull/5) | `f2ea7123` | `Theme.Write` parented on `Theme.DeviceDefault.NoActionBar` |
+| [#6](https://github.com/stellartimelock/WRITE/pull/6) | `5af49fc8` | Escape quotes in the delete confirmation title |
+| [#7](https://github.com/stellartimelock/WRITE/pull/7) | `e8c4e358` | Safe-drawing insets so text and controls fit a punch-hole phone |
 
 ---
 
