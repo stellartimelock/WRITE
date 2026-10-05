@@ -31,17 +31,46 @@ class WriteViewModel(application: Application) : AndroidViewModel(application) {
     init {
         val savedUri = repo.getSavedRootUri()
         if (savedUri != null) {
-            _state.value = _state.value.copy(rootUri = savedUri)
-            refreshDocuments(savedUri)
+            if (repo.hasWriteAccess(savedUri)) {
+                _state.value = _state.value.copy(rootUri = savedUri)
+                refreshDocuments(savedUri)
+            } else {
+                // The saved folder lost its permission; ask for it again
+                // instead of letting + fail silently.
+                repo.clearRootUri()
+                _state.value = _state.value.copy(
+                    toast = "Choose your save folder again to keep writing",
+                )
+            }
         }
     }
 
     // ── Root ──────────────────────────────────────────────────────────────────
 
-    fun onRootPicked(uri: Uri) {
-        repo.saveRootUri(uri)
+    /**
+     * Called with the folder the user picked. When [createAfter] is true (the
+     * user tapped + before a folder was chosen) a new document is created
+     * right away and [onCreated] opens it.
+     */
+    fun onRootPicked(
+        uri: Uri,
+        createAfter: Boolean = false,
+        onCreated: (Document) -> Unit = {},
+    ) {
+        try {
+            repo.saveRootUri(uri)
+        } catch (e: Exception) {
+            _state.value = _state.value.copy(
+                toast = "Write can't use that folder. Please choose another.",
+            )
+            return
+        }
         _state.value = _state.value.copy(rootUri = uri)
-        refreshDocuments(uri)
+        if (createAfter) {
+            createDocument(onCreated)
+        } else {
+            refreshDocuments(uri)
+        }
     }
 
     // ── Document list ─────────────────────────────────────────────────────────
@@ -50,7 +79,9 @@ class WriteViewModel(application: Application) : AndroidViewModel(application) {
         uri ?: return
         viewModelScope.launch {
             _state.value = _state.value.copy(loading = true)
-            val docs = withContext(Dispatchers.IO) { repo.listDocuments(uri) }
+            val docs = withContext(Dispatchers.IO) {
+                runCatching { repo.listDocuments(uri) }.getOrDefault(emptyList())
+            }
             _state.value = _state.value.copy(documents = docs, loading = false)
         }
     }
@@ -88,10 +119,30 @@ class WriteViewModel(application: Application) : AndroidViewModel(application) {
 
     // ── New ───────────────────────────────────────────────────────────────────
 
+    /**
+     * Create Untitled.txt under <root>/OS/Write/ (creating OS/Write if
+     * missing) and open it. The UI launches the folder picker instead when no
+     * folder is chosen yet; if creation fails the user gets a message rather
+     * than a silent no-op.
+     */
     fun createDocument(onCreated: (Document) -> Unit = {}) {
-        val uri = _state.value.rootUri ?: return
+        val uri = _state.value.rootUri
+        if (uri == null) {
+            _state.value = _state.value.copy(
+                toast = "Choose a save folder first, then tap + again",
+            )
+            return
+        }
         viewModelScope.launch {
-            val doc = withContext(Dispatchers.IO) { repo.createDocument(uri) } ?: return@launch
+            val doc = withContext(Dispatchers.IO) {
+                runCatching { repo.createDocument(uri) }.getOrNull()
+            }
+            if (doc == null) {
+                _state.value = _state.value.copy(
+                    toast = "Couldn't create a document there. Tap the folder bar to choose the save folder again.",
+                )
+                return@launch
+            }
             refreshDocuments()
             _state.value = _state.value.copy(
                 activeDoc = doc,
