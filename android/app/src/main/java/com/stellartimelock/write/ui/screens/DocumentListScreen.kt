@@ -109,14 +109,12 @@ fun DocumentListScreen(
             )
         },
         floatingActionButton = {
-            if (state.rootUri != null) {
-                FloatingActionButton(
-                    onClick = onNew,
-                    containerColor = Accent,
-                    contentColor = Background,
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "New document")
-                }
+            FloatingActionButton(
+                onClick = onNew,
+                containerColor = Accent,
+                contentColor = Background,
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "New document")
             }
         },
     ) { padding ->
@@ -359,7 +357,7 @@ private fun WelcomePrompt(onPickRoot: () -> Unit, onNew: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = "A simple, focused document editor.\nFiles are saved under OS/Write/ in the folder you choose.",
+                text = "A simple, focused document editor.\nFiles are saved under OS/Write/ in the folder you choose.\nChoose a save folder first. Tapping + will ask you for one.",
                 color = TextMuted,
                 fontSize = 15.sp,
                 textAlign = TextAlign.Center,

@@ -37,6 +37,16 @@ class DocumentRepository(private val context: Context) {
     fun getSavedRootUri(): Uri? =
         prefs.getString(KEY_ROOT_URI, null)?.let { Uri.parse(it) }
 
+    /**
+     * True when the app still holds read + write access to [uri]. A saved
+     * folder can lose its grant (for example after a reinstall restores the
+     * preferences but not the folder permission); then every file call fails.
+     */
+    fun hasWriteAccess(uri: Uri): Boolean =
+        context.contentResolver.persistedUriPermissions.any {
+            it.uri == uri && it.isReadPermission && it.isWritePermission
+        }
+
     fun saveRootUri(uri: Uri) {
         context.contentResolver.takePersistableUriPermission(
             uri,
@@ -108,7 +118,8 @@ class DocumentRepository(private val context: Context) {
     fun createDocument(rootTreeUri: Uri, name: String = "Untitled", ext: String = "txt"): Document? {
         val writeDir = ensureWriteDir(rootTreeUri) ?: return null
         val finalName = resolveUniqueName(writeDir, name, ext)
-        val file = writeDir.createFile("text/plain", finalName) ?: return null
+        val mime = if (ext.equals("md", ignoreCase = true)) "text/markdown" else "text/plain"
+        val file = writeDir.createFile(mime, finalName) ?: return null
         return Document(name = file.name ?: finalName, uri = file.uri)
     }
 

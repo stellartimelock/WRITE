@@ -19,6 +19,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
@@ -63,12 +64,35 @@ private fun WriteApp(viewModel: WriteViewModel) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // True while the folder picker is open because the user tapped + before
+    // choosing a folder; the new document is created once a folder is picked.
+    var newAfterPick by rememberSaveable { mutableStateOf(false) }
+
+    val openEditor: () -> Unit = {
+        if (navController.currentDestination?.route != Route.EDITOR) {
+            navController.navigate(Route.EDITOR)
+        }
+    }
+
     // Storage Access Framework folder picker
     val folderPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree(),
     ) { uri ->
+        val createAfter = newAfterPick
+        newAfterPick = false
         if (uri != null) {
-            viewModel.onRootPicked(uri)
+            viewModel.onRootPicked(uri, createAfter = createAfter) { openEditor() }
+        }
+    }
+
+    // + (top bar, floating button, welcome button): with no folder chosen,
+    // open the folder picker first; otherwise create and open a document.
+    val onNew: () -> Unit = {
+        if (state.rootUri == null) {
+            newAfterPick = true
+            folderPicker.launch(null)
+        } else {
+            viewModel.createDocument { openEditor() }
         }
     }
 
@@ -100,11 +124,7 @@ private fun WriteApp(viewModel: WriteViewModel) {
                     onPickRoot = {
                         folderPicker.launch(null)
                     },
-                    onNew = {
-                        viewModel.createDocument {
-                            navController.navigate(Route.EDITOR)
-                        }
-                    },
+                    onNew = onNew,
                     onOpen = { doc ->
                         viewModel.openDocument(doc)
                         navController.navigate(Route.EDITOR)
