@@ -180,7 +180,7 @@ web/
 
 ## Android app
 
-One installable Android documents app, built with **Kotlin + Jetpack Compose + Material 3**. Package id is locked: `com.stellartimelock.write`. Version on `main` is **1.0** (`versionCode` 1). Source lives in `android/` only — there is no second Android app.
+One installable Android documents app, built with **Kotlin + Jetpack Compose + Material 3**. Package id is locked: `com.stellartimelock.write`. Version on `main` is **1.1** (`versionCode` 2). Source lives in `android/` only — there is no second Android app.
 
 **No wallet seed or private key is stored by Write at any time.**
 
@@ -199,8 +199,8 @@ One installable Android documents app, built with **Kotlin + Jetpack Compose + M
 ### Identity and signing
 
 - **applicationId / namespace:** `com.stellartimelock.write`
-- **versionName:** `1.0`
-- **versionCode:** `1`
+- **versionName:** `1.1`
+- **versionCode:** `2`
 - Debug APKs are signed with the existing shared vault debug keystore. Cert SHA-256: `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`. Do not create a new keystore.
 
 ### Theme and type
@@ -237,7 +237,7 @@ Helpers live only in this app (`android/.../ui/layout/`). They are not a shared 
 
 - **Document list screen** — lists every `.txt`/`.md` file in `OS/Write/`; rename and delete inline
 - **Editor screen** — full-screen `BasicTextField`, word count + character count in status bar
-- **New** — creates `Untitled.txt` (auto-numbered to avoid collisions)
+- **New (+)** — the top-bar + and the floating + both create `Untitled.txt` (auto-numbered) under `OS/Write/` (created if missing) and open it in the editor. With no folder chosen yet, + opens the folder picker and creates the document once a folder is picked. If a saved folder has lost its permission, Write forgets it and asks for the folder again; a failed create shows a message instead of doing nothing (fixed in 1.1)
 - **Save** — writes via SAF content resolver; dirty dot is accent blue, save icon turns green when unsaved
 - **Rename** — dialog, extension preserved
 - **Delete** — confirmation dialog before removal
@@ -315,4 +315,4 @@ On `main` as of 2026-10-04. No open work is tracked as a draft PR.
 
 ---
 
-*Last updated: 2026-10-04*
+*Last updated: 2026-10-05*
