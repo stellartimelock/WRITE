@@ -180,7 +180,7 @@ web/
 
 ## Android app
 
-One installable Android documents app, built with **Kotlin + Jetpack Compose + Material 3**. Package id is locked: `com.stellartimelock.write`. Version on `main` is **1.1** (`versionCode` 2). Source lives in `android/` only — there is no second Android app.
+One installable Android documents app, built with **Kotlin + Jetpack Compose + Material 3**. Package id is locked: `com.stellartimelock.write`. Version is **1.3** (`versionCode` 4). Source lives in `android/` only — there is no second Android app.
 
 **No wallet seed or private key is stored by Write at any time.**
 
@@ -199,8 +199,9 @@ One installable Android documents app, built with **Kotlin + Jetpack Compose + M
 ### Identity and signing
 
 - **applicationId / namespace:** `com.stellartimelock.write`
-- **versionName:** `1.1`
-- **versionCode:** `2`
+- **versionName:** `1.3`
+- **versionCode:** `4`
+- **Launcher icon:** Theme’s official mark — a black line drawing of a sheet of paper (dog-eared corner and three lines) with a pencil. The adaptive foreground is that artwork on a transparent background, in density buckets under `res/drawable-mdpi` through `res/drawable-xxxhdpi`. The adaptive background is white, so the drawing stays clear on light and dark home screens.
 - Debug APKs are signed with the existing shared vault debug keystore. Cert SHA-256: `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`. Do not create a new keystore.
 
 ### Theme and type
@@ -290,8 +291,9 @@ android/
         │           ├── Type.kt
         │           └── Theme.kt
         └── res/
-            ├── drawable/          — adaptive icon layers
-            ├── mipmap-*/          — launcher icons (all densities)
+            ├── drawable/          — adaptive icon background (white)
+            ├── drawable-*/        — adaptive icon foreground (Theme’s paper-and-pencil art)
+            ├── mipmap-*/          — launcher adaptive icons (all densities)
             ├── values/strings.xml
             ├── values/themes.xml
             └── xml/file_paths.xml
@@ -315,4 +317,4 @@ On `main` as of 2026-10-04. No open work is tracked as a draft PR.
 
 ---
 
-*Last updated: 2026-10-05*
+*Last updated: 2026-10-06*
