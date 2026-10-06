@@ -1,3 +1,4 @@
+import { Branding } from '../../src/branding';
 import { useDocuments } from './hooks/useDocuments';
 import { Sidebar } from './components/Sidebar';
 import { Editor } from './components/Editor';
