@@ -22,6 +22,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -32,7 +38,6 @@ import com.stellartimelock.write.ui.theme.Background
 import com.stellartimelock.write.ui.theme.BackgroundModal
 import com.stellartimelock.write.ui.theme.BackgroundSide
 import com.stellartimelock.write.ui.theme.Border
-import com.stellartimelock.write.ui.theme.TextMuted
 
 /**
  * App bar that grows with font scale instead of clipping at Material3's
@@ -73,33 +78,44 @@ fun WriteTopBar(
 }
 
 /**
- * Quiet "by StellarTimeLock" line at the bottom of the document list and
- * the editor. Not in the top bar. Lives in the content area so
- * [WriteWindowInsets.content] (safe drawing) already keeps it above the
- * nav bar. On the list, [clearFloatingAction] leaves room for the + button.
+ * "by StellarTimeLock" wordmark, centered at the TOP of the document list
+ * and editor content (below the top bar, not inside it). Small, styled like
+ * the stellartimelock.com brand: muted "by", extra-bold StellarTimeLock in
+ * the site's light text color with a soft teal glow.
  */
 @Composable
-fun WriteCredit(
-    modifier: Modifier = Modifier,
-    clearFloatingAction: Boolean = false,
-) {
+fun WriteCredit(modifier: Modifier = Modifier) {
+    val wordmark = buildAnnotatedString {
+        withStyle(SpanStyle(color = BrandTextSecondary, fontWeight = FontWeight.Normal)) {
+            append("by ")
+        }
+        withStyle(
+            SpanStyle(
+                color = BrandText,
+                fontWeight = FontWeight.ExtraBold,
+                shadow = Shadow(color = BrandTealGlow, blurRadius = 8f),
+            )
+        ) {
+            append(Branding.BRAND)
+        }
+    }
     Text(
-        text = Branding.CREDIT,
-        color = TextMuted,
+        text = wordmark,
         fontSize = 12.sp,
-        textAlign = TextAlign.Start,
+        letterSpacing = 0.2.sp,
+        textAlign = TextAlign.Center,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .fillMaxWidth()
-            .padding(
-                start = 16.dp,
-                end = if (clearFloatingAction) 88.dp else 16.dp,
-                top = 6.dp,
-                bottom = 8.dp,
-            ),
+            .background(Background)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
     )
 }
+
+private val BrandText = Color(0xFFE7EBF3)
+private val BrandTextSecondary = Color(0xFFA0A9BC)
+private val BrandTealGlow = Color(0x5914B8A6)
 
 /**
  * Editor status strip. Content sits above the navigation bar so the
