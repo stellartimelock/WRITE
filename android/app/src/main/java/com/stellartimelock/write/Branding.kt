@@ -4,6 +4,8 @@ package com.stellartimelock.write
 object Branding {
     const val BYLINE = "Write by StellarTimeLock"
 
-    /** Quiet on-screen credit on the document list and editor. Not shown in the top bar. */
-    const val CREDIT = "by StellarTimeLock"
+    const val BRAND = "StellarTimeLock"
+
+    /** On-screen credit, centered at the top of the document list and editor. Not in the top bar. */
+    const val CREDIT = "by $BRAND"
 }

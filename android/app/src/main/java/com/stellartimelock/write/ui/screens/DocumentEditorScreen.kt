@@ -132,6 +132,7 @@ fun DocumentEditorScreen(
                 .padding(padding)
                 .background(Background),
         ) {
+            WriteCredit()
             BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
@@ -171,7 +172,6 @@ fun DocumentEditorScreen(
                     },
                 )
             }
-            WriteCredit()
         }
     }
 }
