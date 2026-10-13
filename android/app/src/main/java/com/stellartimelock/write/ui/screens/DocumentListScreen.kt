@@ -125,6 +125,8 @@ fun DocumentListScreen(
                 .padding(padding)
                 .background(Background),
         ) {
+            WriteCredit()
+
             // Save-root indicator
             Row(
                 modifier = Modifier
@@ -196,7 +198,6 @@ fun DocumentListScreen(
                 }
             }
 
-            WriteCredit(clearFloatingAction = true)
         }
     }
 
