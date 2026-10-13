@@ -3,6 +3,7 @@ package com.stellartimelock.write.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stellartimelock.write.data.WriteUiState
 import com.stellartimelock.write.ui.layout.WriteBottomBar
+import com.stellartimelock.write.ui.layout.WriteCredit
 import com.stellartimelock.write.ui.layout.WriteTopBar
 import com.stellartimelock.write.ui.layout.WriteWindowInsets
 import com.stellartimelock.write.ui.theme.Accent
@@ -124,44 +126,52 @@ fun DocumentEditorScreen(
             }
         },
     ) { padding ->
-        BoxWithConstraints(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .background(Background),
         ) {
-            BasicTextField(
-                value = state.editorContent,
-                onValueChange = onContentChange,
+            BoxWithConstraints(
                 modifier = Modifier
+                    .weight(1f)
                     .fillMaxWidth()
-                    .heightIn(min = maxHeight)
-                    .verticalScroll(editorScroll)
-                    .padding(horizontal = 24.dp, vertical = 32.dp),
-                textStyle = TextStyle(
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 18.sp,
-                    lineHeight = 30.sp,
-                    color = TextPrimary,
-                ),
-                cursorBrush = SolidColor(Accent),
-                decorationBox = { inner ->
-                    Box {
-                        if (state.editorContent.isEmpty()) {
-                            Text(
-                                text = "Start writing…",
-                                style = TextStyle(
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 18.sp,
-                                    lineHeight = 30.sp,
-                                    color = TextDim,
-                                ),
-                            )
+                    .background(Background),
+            ) {
+                BasicTextField(
+                    value = state.editorContent,
+                    onValueChange = onContentChange,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = maxHeight)
+                        .verticalScroll(editorScroll)
+                        .padding(horizontal = 24.dp, vertical = 32.dp),
+                    textStyle = TextStyle(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 18.sp,
+                        lineHeight = 30.sp,
+                        color = TextPrimary,
+                    ),
+                    cursorBrush = SolidColor(Accent),
+                    decorationBox = { inner ->
+                        Box {
+                            if (state.editorContent.isEmpty()) {
+                                Text(
+                                    text = "Start writing…",
+                                    style = TextStyle(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 18.sp,
+                                        lineHeight = 30.sp,
+                                        color = TextDim,
+                                    ),
+                                )
+                            }
+                            inner()
                         }
-                        inner()
-                    }
-                },
-            )
+                    },
+                )
+            }
+            WriteCredit()
         }
     }
 }

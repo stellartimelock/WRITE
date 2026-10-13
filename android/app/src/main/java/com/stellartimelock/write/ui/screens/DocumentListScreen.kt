@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.stellartimelock.write.data.Document
 import com.stellartimelock.write.data.WriteUiState
 import com.stellartimelock.write.ui.layout.WriteAlertDialog
+import com.stellartimelock.write.ui.layout.WriteCredit
 import com.stellartimelock.write.ui.layout.WriteTopBar
 import com.stellartimelock.write.ui.layout.WriteWindowInsets
 import com.stellartimelock.write.ui.theme.Accent
@@ -164,30 +165,38 @@ fun DocumentListScreen(
 
             Divider(color = Border, thickness = 1.dp)
 
-            if (state.rootUri == null) {
-                WelcomePrompt(onPickRoot = onPickRoot, onNew = onNew)
-            } else if (state.loading) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Accent)
-                }
-            } else if (state.documents.isEmpty()) {
-                EmptyDocumentsHint()
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
-                ) {
-                    items(state.documents, key = { it.uri.toString() }) { doc ->
-                        DocumentRow(
-                            doc = doc,
-                            isActive = state.activeDoc?.uri == doc.uri,
-                            onOpen = { onOpen(doc) },
-                            onRename = { renameTarget = doc },
-                            onDelete = { deleteTarget = doc },
-                        )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
+                if (state.rootUri == null) {
+                    WelcomePrompt(onPickRoot = onPickRoot, onNew = onNew)
+                } else if (state.loading) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Accent)
+                    }
+                } else if (state.documents.isEmpty()) {
+                    EmptyDocumentsHint()
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
+                    ) {
+                        items(state.documents, key = { it.uri.toString() }) { doc ->
+                            DocumentRow(
+                                doc = doc,
+                                isActive = state.activeDoc?.uri == doc.uri,
+                                onOpen = { onOpen(doc) },
+                                onRename = { renameTarget = doc },
+                                onDelete = { deleteTarget = doc },
+                            )
+                        }
                     }
                 }
             }
+
+            WriteCredit(clearFloatingAction = true)
         }
     }
 
