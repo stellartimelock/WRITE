@@ -180,7 +180,7 @@ web/
 
 ## Android app
 
-One installable Android documents app, built with **Kotlin + Jetpack Compose + Material 3**. Package id is locked: `com.stellartimelock.write`. Version is **1.3** (`versionCode` 4). Source lives in `android/` only — there is no second Android app.
+One installable Android documents app, built with **Kotlin + Jetpack Compose + Material 3**. Package id is locked: `com.stellartimelock.write`. Version is **1.4** (`versionCode` 5). Source lives in `android/` only — there is no second Android app.
 
 **No wallet seed or private key is stored by Write at any time.**
 
@@ -194,15 +194,17 @@ One installable Android documents app, built with **Kotlin + Jetpack Compose + M
 | Navigation | Jetpack Navigation Compose |
 | Architecture | `AndroidViewModel` + Kotlin `StateFlow` |
 | Build | Gradle 8.7 + AGP 8.5.2 |
-| SDK | `minSdk` 26, `compileSdk` / `targetSdk` 35 |
+| SDK | `minSdk` 26, `compileSdk` / `targetSdk` 36 (Play requires 36 for new apps as of 31 Aug 2026; 35 is no longer enough to upload) |
 
 ### Identity and signing
 
-- **applicationId / namespace:** `com.stellartimelock.write`
-- **versionName:** `1.3`
-- **versionCode:** `4`
-- **Launcher icon:** Theme’s official mark — a black line drawing of a sheet of paper (dog-eared corner and three lines) with a pencil. The adaptive foreground is that artwork on a transparent background, in density buckets under `res/drawable-mdpi` through `res/drawable-xxxhdpi`. The adaptive background is white, so the drawing stays clear on light and dark home screens.
-- Debug APKs are signed with the existing shared vault debug keystore. Cert SHA-256: `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`. Do not create a new keystore.
+- **applicationId / namespace:** `com.stellartimelock.write` (same for sideload and Play — no suffix)
+- **versionName:** `1.4`
+- **versionCode:** `5`
+- **Launcher activity (fully qualified):** `com.stellartimelock.write.MainActivity`
+- **Launch intent for another app (FILES+):** `packageManager.getLaunchIntentForPackage("com.stellartimelock.write")` — that is `ACTION_MAIN` / `CATEGORY_LAUNCHER`. No extra intent filters were added.
+- **Launcher icon:** Theme’s official mark — a black line drawing of a sheet of paper (dog-eared corner and three lines) with a pencil. The adaptive foreground is that artwork on a transparent background, in density buckets under `res/drawable-mdpi` through `res/drawable-xxxhdpi`. The adaptive background is white, so the drawing stays clear on light and dark home screens. The Play Store 512×512 icon is the same artwork on white (`docs/play-store/icon-512.png`).
+- Debug APKs are signed with the existing shared vault debug keystore. Play release AABs must use the same house key. Cert SHA-256: `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`. Do not create a new keystore. Never commit a keystore, path, or password.
 
 ### Theme and type
 
@@ -218,6 +220,7 @@ Always dark. Values in `android/app/src/main/res/values/themes.xml` and `MainAct
 
 - Document list names: **17.sp**
 - Editor body: **18.sp** monospace
+- Credit line (`by StellarTimeLock`): **12.sp** muted, at the bottom of the list and editor content — not in the top bar
 - Font scale is not capped. Chrome (`WriteTopBar`) grows with system font scale instead of clipping at Material3's fixed 64.dp `TopAppBar` height.
 
 ### Phone layout (PR #7, `e8c4e358`)
@@ -231,6 +234,7 @@ What that commit did (already on `main`; do not re-implement):
 - The editor status strip stays above the nav bar so `#0D1117` remains visible in the nav-bar region.
 - Welcome, empty state, dialogs, and long editor documents scroll.
 - List / editor type sizes stay 17.sp / 18.sp; font scale is not capped.
+- The `by StellarTimeLock` credit sits in that same content area (above the nav bar). On the list it stays left of the + button. It is not in the title bar. Same on sideload and Play (shared `src/main`).
 
 Helpers live only in this app (`android/.../ui/layout/`). They are not a shared Stellar layout.
 
@@ -238,24 +242,95 @@ Helpers live only in this app (`android/.../ui/layout/`). They are not a shared 
 
 - **Document list screen** — lists every `.txt`/`.md` file in `OS/Write/`; rename and delete inline
 - **Editor screen** — full-screen `BasicTextField`, word count + character count in status bar
+- **Credit** — quiet `by StellarTimeLock` line at the bottom of the document list and the editor (not in the top bar). Sideload and Play both show it.
 - **New (+)** — the top-bar + and the floating + both create `Untitled.txt` (auto-numbered) under `OS/Write/` (created if missing) and open it in the editor. With no folder chosen yet, + opens the folder picker and creates the document once a folder is picked. If a saved folder has lost its permission, Write forgets it and asks for the folder again; a failed create shows a message instead of doing nothing (fixed in 1.1)
 - **Save** — writes via SAF content resolver; dirty dot is accent blue, save icon turns green when unsaved
 - **Rename** — dialog, extension preserved
 - **Delete** — confirmation dialog before removal
 - **Save-root picker** — `ACTION_OPEN_DOCUMENT_TREE`; chosen tree URI persisted with takeable permissions
 
+### Permissions
+
+Write declares **no user-facing Android permissions**. There is no `INTERNET`, no storage, no camera, no location.
+
+The merged manifest also has one AndroidX signature permission that users never see or grant: `com.stellartimelock.write.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. That is an internal library guard, not a Play “storage” or “internet” permission.
+
+Removed for Play (not needed — the app uses the Storage Access Framework folder picker):
+
+- `READ_EXTERNAL_STORAGE`
+- `WRITE_EXTERNAL_STORAGE`
+
+Never present, and must stay absent:
+
+- `MANAGE_EXTERNAL_STORAGE`
+- `INTERNET`
+- `requestLegacyExternalStorage`
+
+The user grants access to one folder with the system picker. That is not a manifest permission.
+
+### Opening Write from another app (FILES+)
+
+Package: `com.stellartimelock.write`  
+Launcher activity: `com.stellartimelock.write.MainActivity`
+
+```kotlin
+val intent = packageManager.getLaunchIntentForPackage("com.stellartimelock.write")
+// ACTION_MAIN + CATEGORY_LAUNCHER, component MainActivity
+```
+
+Do not add extra intent filters unless FILES+ later needs to pass a file. Today it only launches the app.
+
 ### Building and phone install
+
+Two product flavors: **sideload** (default, same as before) and **play**.
 
 ```bash
 cd android
-./gradlew assembleDebug          # debug APK → app/build/outputs/apk/debug/
-./gradlew assembleRelease        # release APK
-./gradlew bundleRelease          # AAB for Play Store
+./gradlew assembleDebug          # sideload debug APK → app/build/outputs/apk/debug/app-debug.apk
+                                 # (same path the PC script build-apk.sh already uses)
+./gradlew bundlePlayRelease      # Play Store AAB → app/build/outputs/bundle/playRelease/app-play-release.aab
 ```
+
+`assembleDebug` is unchanged for the phone: same package id, same debug APK path.
+
+#### Play AAB signing (PC)
+
+`bundlePlayRelease` reads the house key from environment variables or Gradle properties. It will **not** fall back to a debug key.
+
+```bash
+export WRITE_KEYSTORE=/path/to/house.keystore
+export WRITE_KEY_ALIAS=your-alias
+export WRITE_STORE_PASSWORD=...
+export WRITE_KEY_PASSWORD=...
+cd android
+./gradlew bundlePlayRelease
+```
+
+The same four names can go in `~/.gradle/gradle.properties` on the PC. If any are missing, the build stops with a clear error.
 
 Or open `android/` in Android Studio.
 
-Install the APK on the phone with **FlipSend from the PC**. That is the install path; USB `adb` is not how this app is installed.
+Install the sideload APK on the phone with **FlipSend from the PC**. That is the install path; USB `adb` is not how this app is installed.
+
+### Play Store readiness
+
+Listing copy, Data safety answers, content rating, and artwork live in `docs/play-store/`. Privacy policy: `docs/privacy-policy.md` and `docs/privacy-policy.html`.
+
+Checklist:
+
+- [x] `play` flavor, `bundlePlayRelease`, package id unchanged
+- [x] House-key signing from `WRITE_*` env / Gradle properties (no key in git)
+- [x] Version **1.4** / `versionCode` **5**
+- [x] No storage / internet permissions; scoped storage only (SAF)
+- [x] `targetSdk` 36 (current Play requirement for new uploads)
+- [x] Privacy policy (no account, no ads, no analytics, no network)
+- [x] Store listing, Data safety, content rating, 18+ audience, declarations
+- [x] 512×512 store icon and a simple 1024×500 feature graphic
+- [x] Quiet `by StellarTimeLock` credit on the document list and editor (not in the top bar; both flavors)
+- [ ] Isaac: Play developer account
+- [ ] Isaac: host `docs/privacy-policy.html` and paste the URL in Play Console
+- [ ] Isaac: two or more phone screenshots
+- [ ] Isaac: on the PC, set `WRITE_*` and run `./gradlew bundlePlayRelease`, then upload the AAB
 
 ### Android project structure
 
@@ -281,7 +356,7 @@ android/
         │   │   └── WriteViewModel.kt      — UI state + business logic
         │   └── ui/
         │       ├── layout/
-        │       │   ├── WriteChrome.kt         — top/bottom bars, dialogs (PR #7)
+        │       │   ├── WriteChrome.kt         — top/bottom bars, credit line, dialogs (PR #7)
         │       │   └── WriteWindowInsets.kt   — safeDrawing insets (PR #7)
         │       ├── screens/
         │       │   ├── DocumentListScreen.kt
@@ -303,7 +378,7 @@ android/
 
 ## What merged
 
-On `main` as of 2026-10-04. No open work is tracked as a draft PR.
+On `main` as of 2026-10-13.
 
 | PR | Merge commit | What landed |
 |----|--------------|-------------|
@@ -314,7 +389,12 @@ On `main` as of 2026-10-04. No open work is tracked as a draft PR.
 | [#5](https://github.com/stellartimelock/WRITE/pull/5) | `f2ea7123` | `Theme.Write` parented on `Theme.DeviceDefault.NoActionBar` |
 | [#6](https://github.com/stellartimelock/WRITE/pull/6) | `5af49fc8` | Escape quotes in the delete confirmation title |
 | [#7](https://github.com/stellartimelock/WRITE/pull/7) | `e8c4e358` | Safe-drawing insets so text and controls fit a punch-hole phone |
+| [#9](https://github.com/stellartimelock/WRITE/pull/9) | `a7b4a8e` | + creates a document; ask for a folder first |
+| [#10](https://github.com/stellartimelock/WRITE/pull/10) | `7781bbe` | Branding byline + version 1.3 (`versionCode` 4) |
+| [#11](https://github.com/stellartimelock/WRITE/pull/11) | `9a61d69` | Paper-and-pencil launcher icon |
+
+Play Store readiness for the Android app is a draft PR off this work.
 
 ---
 
-*Last updated: 2026-10-06*
+*Last updated: 2026-10-13*
