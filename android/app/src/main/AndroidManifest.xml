@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Read/write for API 28 and below; above that we use SAF / scoped storage -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="28" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="28" />
+    <!--
+      No storage permissions. Write uses the Storage Access Framework
+      folder picker (ACTION_OPEN_DOCUMENT_TREE) so the user grants access
+      to one folder. Do not add MANAGE_EXTERNAL_STORAGE, READ/WRITE_EXTERNAL_STORAGE,
+      or requestLegacyExternalStorage.
+    -->
 
     <application
         android:allowBackup="true"

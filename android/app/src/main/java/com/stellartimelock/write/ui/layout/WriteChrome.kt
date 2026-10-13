@@ -18,15 +18,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import com.stellartimelock.write.Branding
 import com.stellartimelock.write.ui.theme.Background
 import com.stellartimelock.write.ui.theme.BackgroundModal
 import com.stellartimelock.write.ui.theme.BackgroundSide
 import com.stellartimelock.write.ui.theme.Border
+import com.stellartimelock.write.ui.theme.TextMuted
 
 /**
  * App bar that grows with font scale instead of clipping at Material3's
@@ -64,6 +70,35 @@ fun WriteTopBar(
             actions()
         }
     }
+}
+
+/**
+ * Quiet "by StellarTimeLock" line at the bottom of the document list and
+ * the editor. Not in the top bar. Lives in the content area so
+ * [WriteWindowInsets.content] (safe drawing) already keeps it above the
+ * nav bar. On the list, [clearFloatingAction] leaves room for the + button.
+ */
+@Composable
+fun WriteCredit(
+    modifier: Modifier = Modifier,
+    clearFloatingAction: Boolean = false,
+) {
+    Text(
+        text = Branding.CREDIT,
+        color = TextMuted,
+        fontSize = 12.sp,
+        textAlign = TextAlign.Start,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = 16.dp,
+                end = if (clearFloatingAction) 88.dp else 16.dp,
+                top = 6.dp,
+                bottom = 8.dp,
+            ),
+    )
 }
 
 /**
