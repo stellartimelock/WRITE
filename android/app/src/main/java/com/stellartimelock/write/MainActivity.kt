@@ -29,6 +29,9 @@ import com.stellartimelock.write.data.WriteViewModel
 import com.stellartimelock.write.ui.layout.WriteWindowInsets
 import com.stellartimelock.write.ui.screens.DocumentEditorScreen
 import com.stellartimelock.write.ui.screens.DocumentListScreen
+import com.stellartimelock.write.ui.screens.SettingsScreen
+import com.stellartimelock.write.ui.screens.IntroScreen
+import androidx.compose.ui.platform.LocalContext
 import com.stellartimelock.write.ui.theme.Background
 import com.stellartimelock.write.ui.theme.WriteTheme
 
@@ -56,6 +59,7 @@ class MainActivity : ComponentActivity() {
 private object Route {
     const val LIST = "list"
     const val EDITOR = "editor"
+    const val SETTINGS = "settings"
 }
 
 @Composable
@@ -63,6 +67,9 @@ private fun WriteApp(viewModel: WriteViewModel) {
     val state by viewModel.state.collectAsState()
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("write_prefs", android.content.Context.MODE_PRIVATE) }
+    var showIntro by rememberSaveable { mutableStateOf(!prefs.getBoolean("intro_hidden", false)) }
 
     // True while the folder picker is open because the user tapped + before
     // choosing a folder; the new document is created once a folder is picked.
@@ -131,7 +138,12 @@ private fun WriteApp(viewModel: WriteViewModel) {
                     },
                     onDelete = viewModel::deleteDocument,
                     onRename = { doc, name -> viewModel.renameDocument(doc, name) },
+                    onSettings = { navController.navigate(Route.SETTINGS) },
                 )
+            }
+
+            composable(Route.SETTINGS) {
+                SettingsScreen(onBack = { navController.popBackStack() }, onShowIntro = { showIntro = true })
             }
 
             composable(Route.EDITOR) {
@@ -142,6 +154,16 @@ private fun WriteApp(viewModel: WriteViewModel) {
                     onSave = viewModel::saveActive,
                 )
             }
+        }
+
+        if (showIntro) {
+            IntroScreen(
+                onGotIt = { showIntro = false },
+                onDontShowAgain = {
+                    prefs.edit().putBoolean("intro_hidden", true).apply()
+                    showIntro = false
+                },
+            )
         }
 
         SnackbarHost(

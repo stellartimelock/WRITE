@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TextSnippet
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -81,6 +82,7 @@ fun DocumentListScreen(
     onOpen: (Document) -> Unit,
     onDelete: (Document) -> Unit,
     onRename: (Document, String) -> Unit,
+    onSettings: () -> Unit = {},
 ) {
     var renameTarget by remember { mutableStateOf<Document?>(null) }
     var deleteTarget by remember { mutableStateOf<Document?>(null) }
@@ -104,6 +106,13 @@ fun DocumentListScreen(
                             imageVector = Icons.Default.Add,
                             contentDescription = "New document",
                             tint = Accent,
+                        )
+                    }
+                    IconButton(onClick = onSettings) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Settings",
+                            tint = TextMuted,
                         )
                     }
                 },
