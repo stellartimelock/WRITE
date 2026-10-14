@@ -16,6 +16,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Feedback
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.ui.graphics.vector.ImageVector
+import android.os.Build
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,7 +43,7 @@ import com.stellartimelock.write.ui.theme.TextPrimary
 
 /** Small Settings screen: privacy policy link and app version. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onShowIntro: () -> Unit = {}) {
     val context = LocalContext.current
     val versionName = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName
@@ -69,33 +73,15 @@ fun SettingsScreen(onBack: () -> Unit) {
                 .background(Background),
         ) {
             WriteCredit()
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(Branding.PRIVACY_POLICY_URL))
-                        try {
-                            context.startActivity(intent)
-                        } catch (_: ActivityNotFoundException) {
-                        }
-                    }
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Default.PrivacyTip, contentDescription = null, tint = Accent)
-                Spacer(Modifier.width(16.dp))
-                Text(
-                    text = "Privacy policy",
-                    fontSize = 17.sp,
-                    color = TextPrimary,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    Icons.AutoMirrored.Filled.OpenInNew,
-                    contentDescription = "Opens in browser",
-                    tint = TextMuted,
-                )
+            SettingsRow(Icons.Default.PrivacyTip, "Privacy policy", external = true) {
+                openUri(context, Intent(Intent.ACTION_VIEW, Uri.parse(Branding.PRIVACY_POLICY_URL)))
             }
+            Divider(color = Border)
+            SettingsRow(Icons.Default.Feedback, "Send feedback", external = true) {
+                openUri(context, feedbackIntent(context))
+            }
+            Divider(color = Border)
+            SettingsRow(Icons.Default.Info, "About Write", external = false, onClick = onShowIntro)
             Divider(color = Border)
             Text(
                 text = "Version $versionName",
@@ -105,4 +91,42 @@ fun SettingsScreen(onBack: () -> Unit) {
             )
         }
     }
+}
+
+@Composable
+private fun SettingsRow(icon: ImageVector, label: String, external: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = Accent)
+        Spacer(Modifier.width(16.dp))
+        Text(text = label, fontSize = 17.sp, color = TextPrimary, modifier = Modifier.weight(1f))
+        if (external) {
+            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Opens another app", tint = TextMuted)
+        }
+    }
+}
+
+internal fun openUri(context: android.content.Context, intent: Intent) {
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+    }
+}
+
+private fun feedbackIntent(context: android.content.Context): Intent {
+    val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+    @Suppress("DEPRECATION")
+    val code = info?.let { if (Build.VERSION.SDK_INT >= 28) it.longVersionCode else it.versionCode.toLong() }
+    val body = "\n\n---\nApp: Write ${info?.versionName ?: "?"} (${code ?: "?"})\n" +
+        "Device: ${Build.MANUFACTURER} ${Build.MODEL}\n" +
+        "Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n"
+    val uri = Uri.parse(
+        "mailto:${Branding.FEEDBACK_EMAIL}?subject=" + Uri.encode("Write feedback") + "&body=" + Uri.encode(body),
+    )
+    return Intent(Intent.ACTION_SENDTO, uri)
 }
