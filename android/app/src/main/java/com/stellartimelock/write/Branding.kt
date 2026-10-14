@@ -8,4 +8,10 @@ object Branding {
 
     /** On-screen credit, centered at the top of the document list and editor. Not in the top bar. */
     const val CREDIT = "by $BRAND"
+
+    /**
+     * Public privacy policy (docs/privacy-policy.html). Planned GitHub Pages
+     * address; it goes live once Pages serves the docs/ folder.
+     */
+    const val PRIVACY_POLICY_URL = "https://stellartimelock.github.io/WRITE/privacy-policy.html"
 }

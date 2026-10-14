@@ -29,6 +29,7 @@ import com.stellartimelock.write.data.WriteViewModel
 import com.stellartimelock.write.ui.layout.WriteWindowInsets
 import com.stellartimelock.write.ui.screens.DocumentEditorScreen
 import com.stellartimelock.write.ui.screens.DocumentListScreen
+import com.stellartimelock.write.ui.screens.SettingsScreen
 import com.stellartimelock.write.ui.theme.Background
 import com.stellartimelock.write.ui.theme.WriteTheme
 
@@ -56,6 +57,7 @@ class MainActivity : ComponentActivity() {
 private object Route {
     const val LIST = "list"
     const val EDITOR = "editor"
+    const val SETTINGS = "settings"
 }
 
 @Composable
@@ -131,7 +133,12 @@ private fun WriteApp(viewModel: WriteViewModel) {
                     },
                     onDelete = viewModel::deleteDocument,
                     onRename = { doc, name -> viewModel.renameDocument(doc, name) },
+                    onSettings = { navController.navigate(Route.SETTINGS) },
                 )
+            }
+
+            composable(Route.SETTINGS) {
+                SettingsScreen(onBack = { navController.popBackStack() })
             }
 
             composable(Route.EDITOR) {
