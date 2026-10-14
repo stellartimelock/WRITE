@@ -10,10 +10,10 @@ object Branding {
     const val CREDIT = "by $BRAND"
 
     /**
-     * Public privacy policy (docs/privacy-policy.html). Planned GitHub Pages
-     * address; it goes live once Pages serves the docs/ folder.
+     * Public privacy policy (docs/privacy-policy.html). Public
+     * address on stellartimelock.com.
      */
-    const val PRIVACY_POLICY_URL = "https://stellartimelock.github.io/WRITE/privacy-policy.html"
+    const val PRIVACY_POLICY_URL = "https://stellartimelock.com/write/privacy/"
 
     const val FEEDBACK_EMAIL = "stellartimelock@gmail.com"
     const val SITE_URL = "https://stellartimelock.com"
