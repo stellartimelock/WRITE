@@ -19,6 +19,8 @@ data class WriteUiState(
     val isDirty: Boolean = false,
     val loading: Boolean = false,
     val toast: String? = null,
+    /** Show the one-time "can't find Write's folder" prompt. */
+    val askRepoint: Boolean = false,
 )
 
 class WriteViewModel(application: Application) : AndroidViewModel(application) {
@@ -33,14 +35,12 @@ class WriteViewModel(application: Application) : AndroidViewModel(application) {
         if (savedUri != null) {
             if (repo.hasWriteAccess(savedUri)) {
                 _state.value = _state.value.copy(rootUri = savedUri)
-                refreshDocuments(savedUri)
+                prepareFolder(savedUri)
             } else {
                 // The saved folder lost its permission; ask for it again
                 // instead of letting + fail silently.
                 repo.clearRootUri()
-                _state.value = _state.value.copy(
-                    toast = "Choose your save folder again to keep writing",
-                )
+                folderMissing()
             }
         }
     }
@@ -65,12 +65,57 @@ class WriteViewModel(application: Application) : AndroidViewModel(application) {
             )
             return
         }
-        _state.value = _state.value.copy(rootUri = uri)
-        if (createAfter) {
-            createDocument(onCreated)
-        } else {
-            refreshDocuments(uri)
+        _state.value = _state.value.copy(rootUri = uri, askRepoint = false)
+        prepareFolder(uri) {
+            if (createAfter) createDocument(onCreated)
         }
+    }
+
+    /**
+     * Make sure StellarTimeLock backups/Write exists under [uri], copy any old
+     * OS/Write documents into it once (originals untouched), then list.
+     */
+    private fun prepareFolder(uri: Uri, then: () -> Unit = {}) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(loading = true)
+            val (dirOk, copied) = withContext(Dispatchers.IO) {
+                val ok = runCatching { repo.ensureWriteDir(uri) }.getOrNull() != null
+                val n = if (ok && !repo.legacyCopyDone()) {
+                    runCatching { repo.copyLegacyDocuments(uri) }.getOrNull()
+                } else {
+                    null
+                }
+                ok to n
+            }
+            _state.value = _state.value.copy(loading = false)
+            if (!dirOk) {
+                folderMissing()
+                return@launch
+            }
+            if (copied != null && copied > 0) {
+                _state.value = _state.value.copy(
+                    toast = "Copied $copied document(s) from OS/Write. The originals are still there.",
+                )
+            }
+            refreshDocuments(uri)
+            then()
+        }
+    }
+
+    /** Write can't find or open its folder: ask once, then fall back to a message. */
+    private fun folderMissing() {
+        if (!repo.repointPrompted()) {
+            _state.value = _state.value.copy(askRepoint = true)
+        } else {
+            _state.value = _state.value.copy(
+                toast = "Choose your save folder again to keep writing",
+            )
+        }
+    }
+
+    fun onRepointPromptDone() {
+        repo.markRepointPrompted()
+        _state.value = _state.value.copy(askRepoint = false)
     }
 
     // ── Document list ─────────────────────────────────────────────────────────
@@ -120,7 +165,7 @@ class WriteViewModel(application: Application) : AndroidViewModel(application) {
     // ── New ───────────────────────────────────────────────────────────────────
 
     /**
-     * Create Untitled.txt under <root>/OS/Write/ (creating OS/Write if
+     * Create Untitled.txt in StellarTimeLock backups/Write/ (created if
      * missing) and open it. The UI launches the folder picker instead when no
      * folder is chosen yet; if creation fails the user gets a message rather
      * than a silent no-op.

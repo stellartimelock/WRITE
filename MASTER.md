@@ -24,18 +24,23 @@ This repository keeps **three surfaces** together. There is one Android app.
 
 ## Save-root
 
-The user picks a folder. Write creates `OS/Write/` inside it if that path is missing. Documents are `.txt` and `.md`.
+**Android (1.8+, StellarTimeLock suite rule):** the user picks a folder with the system picker (no storage permission). Write saves inside it at `StellarTimeLock backups/Write/`, creating both folders if missing. Documents are `.txt` and `.md`. A recycler/trash, if ever added, goes in `StellarTimeLock backups/Write/recycler/` (Write has no trash today; delete asks first and is permanent).
 
 ```
 <chosen folder>/
-  OS/              ← created if absent
-    Write/         ← created if absent
+  StellarTimeLock backups/   ← created if absent
+    Write/                   ← created if absent
       Untitled.txt
       My Novel.md
-      …
+  OS/Write/                  ← old (≤1.7) location; left untouched
 ```
 
-The same layout is used on desktop (`fs.mkdirSync`), in the browser (File System Access API `getDirectoryHandle(..., { create: true })`), and on Android (Storage Access Framework `DocumentFile.createDirectory`).
+- Picking the `StellarTimeLock backups` folder itself uses its `Write/` child. Picking a folder named `Write` uses it as is.
+- **Old files, copy only:** on first launch of 1.8 (and whenever a folder is picked until it succeeds once), Write copies every `.txt`/`.md` from `<chosen folder>/OS/Write/` into `StellarTimeLock backups/Write/`. Originals are never moved or deleted. Same name + same bytes is skipped; same name + different bytes is copied as `<name> (from OS).<ext>`.
+- **Can't find the folder:** if the saved folder lost its permission or can't be opened, Write shows a "Find Write's folder" prompt once (Choose folder / Not now). After that it shows a short message instead.
+- STL_CORE `SaveFolder`/`SafeSave` was not used: its library manifest adds Fortress signature permissions and a large package-visibility list, it writes to main storage by direct path, and its `migrate` moves (deletes) the source. Write must stay permission-free for Play and copy-only, so the equivalent logic lives in `DocumentRepository`.
+
+**Desktop and web** still use `<chosen folder>/OS/Write/` (unchanged).
 
 ---
 
@@ -180,7 +185,7 @@ web/
 
 ## Android app
 
-One installable Android documents app, built with **Kotlin + Jetpack Compose + Material 3**. Package id is locked: `com.stellartimelock.write`. Version is **1.4** (`versionCode` 5). Source lives in `android/` only — there is no second Android app.
+One installable Android documents app, built with **Kotlin + Jetpack Compose + Material 3**. Package id is locked: `com.stellartimelock.write`. Version is **1.8** (`versionCode` 9). Source lives in `android/` only — there is no second Android app.
 
 **No wallet seed or private key is stored by Write at any time.**
 
@@ -199,8 +204,8 @@ One installable Android documents app, built with **Kotlin + Jetpack Compose + M
 ### Identity and signing
 
 - **applicationId / namespace:** `com.stellartimelock.write` (same for sideload and Play — no suffix)
-- **versionName:** `1.4`
-- **versionCode:** `5`
+- **versionName:** `1.8`
+- **versionCode:** `9`
 - **Launcher activity (fully qualified):** `com.stellartimelock.write.MainActivity`
 - **Launch intent for another app (FILES+):** `packageManager.getLaunchIntentForPackage("com.stellartimelock.write")` — that is `ACTION_MAIN` / `CATEGORY_LAUNCHER`. No extra intent filters were added.
 - **Launcher icon:** Theme’s official mark — a black line drawing of a sheet of paper (dog-eared corner and three lines) with a pencil. The adaptive foreground is that artwork on a transparent background, in density buckets under `res/drawable-mdpi` through `res/drawable-xxxhdpi`. The adaptive background is white, so the drawing stays clear on light and dark home screens. The Play Store 512×512 icon is the same artwork on white (`docs/play-store/icon-512.png`).
@@ -240,10 +245,12 @@ Helpers live only in this app (`android/.../ui/layout/`). They are not a shared 
 
 ### Features
 
-- **Document list screen** — lists every `.txt`/`.md` file in `OS/Write/`; rename and delete inline
+- **Document list screen** — lists every `.txt`/`.md` file in `StellarTimeLock backups/Write/`; rename and delete inline
 - **Editor screen** — full-screen `BasicTextField`, word count + character count in status bar
-- **Credit** — quiet `by StellarTimeLock` line at the bottom of the document list and the editor (not in the top bar). Sideload and Play both show it.
-- **New (+)** — the top-bar + and the floating + both create `Untitled.txt` (auto-numbered) under `OS/Write/` (created if missing) and open it in the editor. With no folder chosen yet, + opens the folder picker and creates the document once a folder is picked. If a saved folder has lost its permission, Write forgets it and asks for the folder again; a failed create shows a message instead of doing nothing (fixed in 1.1)
+- **Credit** — small brand-styled `by StellarTimeLock` centered at the top of the list, editor, Settings and welcome screens (not in the top bar). Sideload and Play both show it.
+- **Settings** (gear on the list) — Privacy policy (opens https://stellartimelock.com/write/privacy/), Send feedback (mailto stellartimelock@gmail.com with version/device/Android), About Write (reopens the welcome page), version line.
+- **Welcome page** on open — what Write does, StellarTimeLock promo (stellartimelock.com and Play listing buttons), Got it / Don't show again.
+- **New (+)** — the top-bar + and the floating + both create `Untitled.txt` (auto-numbered) under `StellarTimeLock backups/Write/` (created if missing) and open it in the editor. With no folder chosen yet, + opens the folder picker and creates the document once a folder is picked. If a saved folder has lost its permission, Write forgets it and asks for the folder again; a failed create shows a message instead of doing nothing (fixed in 1.1)
 - **Save** — writes via SAF content resolver; dirty dot is accent blue, save icon turns green when unsaved
 - **Rename** — dialog, extension preserved
 - **Delete** — confirmation dialog before removal
@@ -320,7 +327,7 @@ Checklist:
 
 - [x] `play` flavor, `bundlePlayRelease`, package id unchanged
 - [x] House-key signing from `WRITE_*` env / Gradle properties (no key in git)
-- [x] Version **1.4** / `versionCode` **5**
+- [x] Version **1.8** / `versionCode` **9**
 - [x] No storage / internet permissions; scoped storage only (SAF)
 - [x] `targetSdk` 36 (current Play requirement for new uploads)
 - [x] Privacy policy (no account, no ads, no analytics, no network)
@@ -328,7 +335,7 @@ Checklist:
 - [x] 512×512 store icon and a simple 1024×500 feature graphic
 - [x] Quiet `by StellarTimeLock` credit on the document list and editor (not in the top bar; both flavors)
 - [ ] Isaac: Play developer account
-- [ ] Isaac: host `docs/privacy-policy.html` and paste the URL in Play Console
+- [ ] Isaac: put `docs/privacy-policy.html` live at https://stellartimelock.com/write/privacy/ (404 as of 2026-10-16) and paste that URL in Play Console
 - [ ] Isaac: two or more phone screenshots
 - [ ] Isaac: on the PC, set `WRITE_*` and run `./gradlew bundlePlayRelease`, then upload the AAB
 
@@ -378,7 +385,7 @@ android/
 
 ## What merged
 
-On `main` as of 2026-10-13.
+On `main` as of 2026-10-16.
 
 | PR | Merge commit | What landed |
 |----|--------------|-------------|
@@ -392,9 +399,12 @@ On `main` as of 2026-10-13.
 | [#9](https://github.com/stellartimelock/WRITE/pull/9) | `a7b4a8e` | + creates a document; ask for a folder first |
 | [#10](https://github.com/stellartimelock/WRITE/pull/10) | `7781bbe` | Branding byline + version 1.3 (`versionCode` 4) |
 | [#11](https://github.com/stellartimelock/WRITE/pull/11) | `9a61d69` | Paper-and-pencil launcher icon |
-
-Play Store readiness for the Android app is a draft PR off this work.
+| [#12](https://github.com/stellartimelock/WRITE/pull/12) | `a58b91a` | Play flavor, privacy policy, store docs, credit; 1.4 (5) |
+| [#13](https://github.com/stellartimelock/WRITE/pull/13) | `fb88fc7` | Credit moved to top, brand-styled; 1.5 (6) |
+| [#14](https://github.com/stellartimelock/WRITE/pull/14) | `44d9817` | Settings, feedback, welcome page; 1.6 (7) |
+| [#15](https://github.com/stellartimelock/WRITE/pull/15) | `5a8b073` | Privacy URL stellartimelock.com/write/privacy/; 1.7 (8) |
+| #16 | — | Save path `StellarTimeLock backups/Write/`, copy-only OS/Write import, one-time repoint prompt; 1.8 (9) |
 
 ---
 
-*Last updated: 2026-10-13*
+*Last updated: 2026-10-16*
