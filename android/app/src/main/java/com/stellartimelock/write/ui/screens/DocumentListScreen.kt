@@ -376,7 +376,7 @@ private fun WelcomePrompt(onPickRoot: () -> Unit, onNew: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = "A simple, focused document editor.\nFiles are saved under OS/Write/ in the folder you choose.\nChoose a save folder first. Tapping + will ask you for one.",
+                text = "A simple, focused document editor.\nFiles are saved in StellarTimeLock backups/Write/ inside the folder you choose.\nChoose a save folder first. Tapping + will ask you for one.",
                 color = TextMuted,
                 fontSize = 15.sp,
                 textAlign = TextAlign.Center,

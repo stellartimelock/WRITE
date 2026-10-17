@@ -31,6 +31,12 @@ import com.stellartimelock.write.ui.screens.DocumentEditorScreen
 import com.stellartimelock.write.ui.screens.DocumentListScreen
 import com.stellartimelock.write.ui.screens.SettingsScreen
 import com.stellartimelock.write.ui.screens.IntroScreen
+import com.stellartimelock.write.ui.layout.WriteAlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import com.stellartimelock.write.ui.theme.Accent
+import com.stellartimelock.write.ui.theme.TextMuted
+import com.stellartimelock.write.ui.theme.TextPrimary
 import androidx.compose.ui.platform.LocalContext
 import com.stellartimelock.write.ui.theme.Background
 import com.stellartimelock.write.ui.theme.WriteTheme
@@ -154,6 +160,31 @@ private fun WriteApp(viewModel: WriteViewModel) {
                     onSave = viewModel::saveActive,
                 )
             }
+        }
+
+        if (state.askRepoint && !showIntro) {
+            WriteAlertDialog(
+                onDismissRequest = { viewModel.onRepointPromptDone() },
+                title = { Text("Find Write's folder", color = TextPrimary) },
+                text = {
+                    Text(
+                        "Write can't find its save folder. Choose the folder that holds " +
+                            "\"StellarTimeLock backups\" (or that folder itself) so Write can keep saving there.",
+                        color = TextMuted,
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        viewModel.onRepointPromptDone()
+                        folderPicker.launch(null)
+                    }) { Text("Choose folder", color = Accent) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { viewModel.onRepointPromptDone() }) {
+                        Text("Not now", color = TextMuted)
+                    }
+                },
+            )
         }
 
         if (showIntro) {
