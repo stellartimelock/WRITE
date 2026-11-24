@@ -1,9 +1,13 @@
 package com.stellartimelock.write.data
 
 import android.app.Application
+import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.stellartimelock.write.docs.DocEdit
+import com.stellartimelock.write.docs.WordDoc
+import com.stellartimelock.write.docs.WordFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,11 +20,23 @@ data class WriteUiState(
     val documents: List<Document> = emptyList(),
     val activeDoc: Document? = null,
     val editorContent: String = "",
+    /** Editable docx, odt, or rtf. Null for text, code, and read-only files. */
+    val word: WordDoc? = null,
+    val readOnly: Boolean = false,
+    val readOnlyNote: String? = null,
+    /** Word files use a normal font. Text and code stay monospace. */
+    val proportional: Boolean = false,
     val isDirty: Boolean = false,
     val loading: Boolean = false,
     val toast: String? = null,
     /** Show the one-time "can't find Write's folder" prompt. */
     val askRepoint: Boolean = false,
+    /** Ask for the save folder before copying an opened file into Write. */
+    val needsFolder: Boolean = false,
+    /** Bumped when a file opened from the picker or another app is ready. */
+    val editorNonce: Int = 0,
+    /** A save is much smaller than the file. The bytes wait until the user says yes. */
+    val confirmShrink: Boolean = false,
 )
 
 class WriteViewModel(application: Application) : AndroidViewModel(application) {
@@ -29,6 +45,12 @@ class WriteViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _state = MutableStateFlow(WriteUiState())
     val state: StateFlow<WriteUiState> = _state.asStateFlow()
+
+    private var sessionCrlf = false
+    private var sessionBom = false
+    private var originalBytes = ByteArray(0)
+    private var pendingBytes: ByteArray? = null
+    private var pendingExternal: Uri? = null
 
     init {
         val savedUri = repo.getSavedRootUri()
@@ -65,9 +87,15 @@ class WriteViewModel(application: Application) : AndroidViewModel(application) {
             )
             return
         }
-        _state.value = _state.value.copy(rootUri = uri, askRepoint = false)
+        _state.value = _state.value.copy(rootUri = uri, askRepoint = false, needsFolder = false)
+        val pending = pendingExternal
         prepareFolder(uri) {
-            if (createAfter) createDocument(onCreated)
+            if (pending != null) {
+                pendingExternal = null
+                openExternal(pending)
+            } else if (createAfter) {
+                createDocument(onCreated)
+            }
         }
     }
 
@@ -135,31 +163,121 @@ class WriteViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openDocument(doc: Document) {
         viewModelScope.launch {
-            val content = withContext(Dispatchers.IO) { repo.readDocument(doc.uri) }
-            _state.value = _state.value.copy(
-                activeDoc = doc,
-                editorContent = content,
-                isDirty = false,
-            )
+            val capped = withContext(Dispatchers.IO) { repo.readCapped(doc.uri, DocEdit.cap(doc.name)) }
+            if (capped == null) {
+                _state.value = _state.value.copy(toast = "Write can't open that file.")
+                return@launch
+            }
+            val mime = withContext(Dispatchers.IO) { repo.mimeType(doc.uri) }
+            val session = DocEdit.open(doc.name, capped.bytes, capped.truncated, mime)
+            publish(doc, session, capped.bytes, bumpNonce = false)
         }
+    }
+
+    /** A file from the open picker or from VIEW / EDIT. Editable files are copied into Write's folder. */
+    fun openExternal(uri: Uri) {
+        viewModelScope.launch {
+            val name = withContext(Dispatchers.IO) { repo.displayName(uri) }
+            val capped = withContext(Dispatchers.IO) { repo.readCapped(uri, DocEdit.cap(name)) }
+            if (capped == null) {
+                _state.value = _state.value.copy(toast = "Write can't open that file.")
+                return@launch
+            }
+            val mime = withContext(Dispatchers.IO) { repo.mimeType(uri) }
+            val session = DocEdit.open(name, capped.bytes, capped.truncated, mime)
+            val root = _state.value.rootUri
+            val inFolder = if (root != null) {
+                withContext(Dispatchers.IO) { repo.findInWriteDir(root, uri) }
+            } else {
+                null
+            }
+            if (inFolder != null) {
+                publish(inFolder, session, capped.bytes, bumpNonce = true)
+                return@launch
+            }
+            if (session.readOnly) {
+                publish(Document(name, uri), session, capped.bytes, bumpNonce = true)
+                return@launch
+            }
+            if (root == null) {
+                pendingExternal = uri
+                _state.value = _state.value.copy(needsFolder = true)
+                return@launch
+            }
+            val copied = withContext(Dispatchers.IO) { repo.importIntoWrite(root, name, capped.bytes) }
+            if (copied == null) {
+                _state.value = _state.value.copy(
+                    toast = "Couldn't save that file into StellarTimeLock backups/Write.",
+                )
+                return@launch
+            }
+            publish(copied, session, capped.bytes, bumpNonce = true)
+            refreshDocuments(root)
+        }
+    }
+
+    fun openIncoming(intent: Intent?) {
+        val action = intent?.action ?: return
+        if (action != Intent.ACTION_VIEW && action != Intent.ACTION_EDIT) return
+        val uri = intent.data ?: return
+        openExternal(uri)
+    }
+
+    fun consumeNeedsFolder() {
+        _state.value = _state.value.copy(needsFolder = false)
+    }
+
+    fun cancelPendingOpen() {
+        pendingExternal = null
+        _state.value = _state.value.copy(needsFolder = false)
     }
 
     // ── Edit ──────────────────────────────────────────────────────────────────
 
     fun onContentChange(text: String) {
+        if (_state.value.readOnly) return
         _state.value = _state.value.copy(editorContent = text, isDirty = true)
+    }
+
+    fun onWordChange(doc: WordDoc) {
+        if (_state.value.readOnly) return
+        _state.value = _state.value.copy(word = doc, isDirty = true)
     }
 
     // ── Save ──────────────────────────────────────────────────────────────────
 
     fun saveActive() {
-        val doc = _state.value.activeDoc ?: return
-        val content = _state.value.editorContent
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) { repo.writeDocument(doc.uri, content) }
-            _state.value = _state.value.copy(isDirty = false, toast = "Saved")
-            refreshDocuments()
+        val current = _state.value
+        if (current.readOnly) return
+        val doc = current.activeDoc ?: return
+        val root = current.rootUri ?: return
+        val bytes = try {
+            val word = current.word
+            if (word != null) {
+                WordFiles.write(originalBytes, word)
+            } else {
+                DocEdit.plainBytes(
+                    DocEdit.Session(readOnly = false, crlf = sessionCrlf, bom = sessionBom),
+                    current.editorContent,
+                )
+            }
+        } catch (_: Exception) {
+            _state.value = current.copy(toast = "Couldn't prepare that save.")
+            return
         }
+        attemptSave(root, doc, bytes, confirmed = false)
+    }
+
+    fun confirmShrinkSave() {
+        val bytes = pendingBytes ?: return
+        val doc = _state.value.activeDoc ?: return
+        val root = _state.value.rootUri ?: return
+        attemptSave(root, doc, bytes, confirmed = true)
+    }
+
+    fun dismissShrink() {
+        pendingBytes = null
+        _state.value = _state.value.copy(confirmShrink = false)
     }
 
     // ── New ───────────────────────────────────────────────────────────────────
@@ -189,9 +307,16 @@ class WriteViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
             refreshDocuments()
+            originalBytes = ByteArray(0)
+            sessionCrlf = false
+            sessionBom = false
             _state.value = _state.value.copy(
                 activeDoc = doc,
                 editorContent = "",
+                word = null,
+                readOnly = false,
+                readOnlyNote = null,
+                proportional = false,
                 isDirty = false,
             )
             onCreated(doc)
@@ -206,9 +331,14 @@ class WriteViewModel(application: Application) : AndroidViewModel(application) {
             val wasActive = _state.value.activeDoc?.uri == doc.uri
             refreshDocuments()
             if (wasActive) {
+                originalBytes = ByteArray(0)
                 _state.value = _state.value.copy(
                     activeDoc = null,
                     editorContent = "",
+                    word = null,
+                    readOnly = false,
+                    readOnlyNote = null,
+                    proportional = false,
                     isDirty = false,
                     toast = "Deleted",
                 )
@@ -231,6 +361,55 @@ class WriteViewModel(application: Application) : AndroidViewModel(application) {
             }
             _state.value = _state.value.copy(toast = "Renamed")
         }
+    }
+
+    private fun attemptSave(root: Uri, doc: Document, bytes: ByteArray, confirmed: Boolean) {
+        viewModelScope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching { repo.replaceContents(root, doc.uri, bytes, confirmed) }.getOrElse {
+                    StoredSave.Failed(it.message ?: "Couldn't save “${doc.name}”.")
+                }
+            }
+            when (outcome) {
+                StoredSave.NeedsConfirm -> {
+                    pendingBytes = bytes
+                    _state.value = _state.value.copy(confirmShrink = true)
+                }
+                is StoredSave.Failed -> {
+                    pendingBytes = null
+                    _state.value = _state.value.copy(confirmShrink = false, toast = outcome.message)
+                }
+                is StoredSave.Saved -> {
+                    pendingBytes = null
+                    originalBytes = bytes
+                    val updated = doc.copy(uri = outcome.uri, name = doc.name)
+                    _state.value = _state.value.copy(
+                        activeDoc = updated,
+                        isDirty = false,
+                        confirmShrink = false,
+                        toast = "Saved",
+                    )
+                    refreshDocuments(root)
+                }
+            }
+        }
+    }
+
+    private fun publish(doc: Document, session: DocEdit.Session, bytes: ByteArray, bumpNonce: Boolean) {
+        originalBytes = bytes
+        sessionCrlf = session.crlf
+        sessionBom = session.bom
+        val nonce = if (bumpNonce) _state.value.editorNonce + 1 else _state.value.editorNonce
+        _state.value = _state.value.copy(
+            activeDoc = doc,
+            editorContent = session.text ?: session.word?.plain().orEmpty(),
+            word = if (session.readOnly) null else session.word,
+            readOnly = session.readOnly,
+            readOnlyNote = session.note,
+            proportional = session.proportional,
+            isDirty = false,
+            editorNonce = nonce,
+        )
     }
 
     // ── Toast ─────────────────────────────────────────────────────────────────
