@@ -24,7 +24,7 @@ This repository keeps **three surfaces** together. There is one Android app.
 
 ## Save-root
 
-**Android (1.8+, StellarTimeLock suite rule):** the user picks a folder with the system picker (no storage permission). Write saves inside it at `StellarTimeLock backups/Write/`, creating both folders if missing. Documents are `.txt` and `.md`. A recycler/trash, if ever added, goes in `StellarTimeLock backups/Write/recycler/` (Write has no trash today; delete asks first and is permanent).
+**Android (1.8+, StellarTimeLock suite rule):** the user picks a folder with the system picker (no storage permission). Write saves inside it at `StellarTimeLock backups/Write/`, creating both folders if missing. Documents are `.txt`, `.md`, code and other plain-text files, plus `.docx`, `.odt`, and `.rtf` (1.9). A copy taken before a save replaces a file goes in `StellarTimeLock backups/Write/Backups/`. A recycler/trash, if ever added, goes in `StellarTimeLock backups/Write/recycler/` (Write has no trash today; delete asks first and is permanent). Write never asks where to save.
 
 ```
 <chosen folder>/
@@ -32,6 +32,8 @@ This repository keeps **three surfaces** together. There is one Android app.
     Write/                   ← created if absent
       Untitled.txt
       My Novel.md
+      Notes.docx
+      Backups/             ← previous bytes, before a save replaces a file
   OS/Write/                  ← old (≤1.7) location; left untouched
 ```
 
@@ -185,7 +187,7 @@ web/
 
 ## Android app
 
-One installable Android documents app, built with **Kotlin + Jetpack Compose + Material 3**. Package id is locked: `com.stellartimelock.write`. Version is **1.8** (`versionCode` 9). Source lives in `android/` only — there is no second Android app.
+One installable Android documents app, built with **Kotlin + Jetpack Compose + Material 3**. Package id is locked: `com.stellartimelock.write`. Version is **1.9** (`versionCode` 10). Source lives in `android/` only — there is no second Android app.
 
 **No wallet seed or private key is stored by Write at any time.**
 
@@ -204,10 +206,10 @@ One installable Android documents app, built with **Kotlin + Jetpack Compose + M
 ### Identity and signing
 
 - **applicationId / namespace:** `com.stellartimelock.write` (same for sideload and Play — no suffix)
-- **versionName:** `1.8`
-- **versionCode:** `9`
+- **versionName:** `1.9`
+- **versionCode:** `10`
 - **Launcher activity (fully qualified):** `com.stellartimelock.write.MainActivity`
-- **Launch intent for another app (FILES+):** `packageManager.getLaunchIntentForPackage("com.stellartimelock.write")` — that is `ACTION_MAIN` / `CATEGORY_LAUNCHER`. No extra intent filters were added.
+- **Launch intent for another app (FILES+):** `packageManager.getLaunchIntentForPackage("com.stellartimelock.write")` — that is `ACTION_MAIN` / `CATEGORY_LAUNCHER`. 1.9 also accepts `ACTION_VIEW` and `ACTION_EDIT` for text, code, docx, odt, and rtf.
 - **Launcher icon:** Theme’s official mark — a black line drawing of a sheet of paper (dog-eared corner and three lines) with a pencil. The adaptive foreground is that artwork on a transparent background, in density buckets under `res/drawable-mdpi` through `res/drawable-xxxhdpi`. The adaptive background is white, so the drawing stays clear on light and dark home screens. The Play Store 512×512 icon is the same artwork on white (`docs/play-store/icon-512.png`).
 - Debug APKs are signed with the existing shared vault debug keystore. Play release AABs must use the same house key. Cert SHA-256: `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`. Do not create a new keystore. Never commit a keystore, path, or password.
 
@@ -245,13 +247,13 @@ Helpers live only in this app (`android/.../ui/layout/`). They are not a shared 
 
 ### Features
 
-- **Document list screen** — lists every `.txt`/`.md` file in `StellarTimeLock backups/Write/`; rename and delete inline
-- **Editor screen** — full-screen `BasicTextField`, word count + character count in status bar
+- **Document list screen** — lists text, code, `.docx`, `.odt`, and `.rtf` in `StellarTimeLock backups/Write/`; rename and delete inline. Open (file picker) accepts those types.
+- **Editor screen** — text and code keep the monospace `BasicTextField`. docx, odt, and rtf add a slim B / I / U / H1 / H2 / bullet / numbered strip and a normal font. Files that can't be saved safely open read-only with a muted note. Word count + character count stay in the status bar.
 - **Credit** — small brand-styled `by StellarTimeLock` centered at the top of the list, editor, Settings and welcome screens (not in the top bar). Sideload and Play both show it.
 - **Settings** (gear on the list) — Privacy policy (opens https://stellartimelock.com/write/privacy/), Send feedback (mailto stellartimelock@gmail.com with version/device/Android), About Write (reopens the welcome page), version line.
 - **Welcome page** on open — what Write does, StellarTimeLock promo (stellartimelock.com and Play listing buttons), Got it / Don't show again.
 - **New (+)** — the top-bar + and the floating + both create `Untitled.txt` (auto-numbered) under `StellarTimeLock backups/Write/` (created if missing) and open it in the editor. With no folder chosen yet, + opens the folder picker and creates the document once a folder is picked. If a saved folder has lost its permission, Write forgets it and asks for the folder again; a failed create shows a message instead of doing nothing (fixed in 1.1)
-- **Save** — writes via SAF content resolver; dirty dot is accent blue, save icon turns green when unsaved
+- **Save** — writes into `StellarTimeLock backups/Write/` via a temp file, after copying the previous bytes to `StellarTimeLock backups/Write/Backups/`. A much smaller save asks first. Dirty dot is accent blue, save icon turns green when unsaved. Format code is copied from FILES commit `d3ac731` (PR #48); Write does not depend on FILES.
 - **Rename** — dialog, extension preserved
 - **Delete** — confirmation dialog before removal
 - **Save-root picker** — `ACTION_OPEN_DOCUMENT_TREE`; chosen tree URI persisted with takeable permissions
@@ -285,7 +287,7 @@ val intent = packageManager.getLaunchIntentForPackage("com.stellartimelock.write
 // ACTION_MAIN + CATEGORY_LAUNCHER, component MainActivity
 ```
 
-Do not add extra intent filters unless FILES+ later needs to pass a file. Today it only launches the app.
+`ACTION_VIEW` and `ACTION_EDIT` accept text, code, docx, odt, and rtf (1.9). Launching the app with no file is still `ACTION_MAIN` / `CATEGORY_LAUNCHER`.
 
 ### Building and phone install
 
@@ -327,7 +329,7 @@ Checklist:
 
 - [x] `play` flavor, `bundlePlayRelease`, package id unchanged
 - [x] House-key signing from `WRITE_*` env / Gradle properties (no key in git)
-- [x] Version **1.8** / `versionCode` **9**
+- [x] Version **1.9** / `versionCode` **10**
 - [x] No storage / internet permissions; scoped storage only (SAF)
 - [x] `targetSdk` 36 (current Play requirement for new uploads)
 - [x] Privacy policy (no account, no ads, no analytics, no network)
@@ -404,7 +406,8 @@ On `main` as of 2026-10-16.
 | [#14](https://github.com/stellartimelock/WRITE/pull/14) | `44d9817` | Settings, feedback, welcome page; 1.6 (7) |
 | [#15](https://github.com/stellartimelock/WRITE/pull/15) | `5a8b073` | Privacy URL stellartimelock.com/write/privacy/; 1.7 (8) |
 | #16 | — | Save path `StellarTimeLock backups/Write/`, copy-only OS/Write import, one-time repoint prompt; 1.8 (9) |
+| — | — | Open and edit text, code, docx, odt, and rtf; backups in `Write/Backups`; 1.9 (10) |
 
 ---
 
-*Last updated: 2026-10-16*
+*Last updated: 2026-11-24*

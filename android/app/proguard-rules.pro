@@ -1,1 +1,2 @@
 -keep class com.stellartimelock.write.** { *; }
+-keep class com.rtfparserkit.** { *; }
