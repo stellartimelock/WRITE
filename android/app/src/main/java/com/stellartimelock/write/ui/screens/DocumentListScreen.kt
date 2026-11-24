@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.EditNote
@@ -82,6 +83,7 @@ fun DocumentListScreen(
     onOpen: (Document) -> Unit,
     onDelete: (Document) -> Unit,
     onRename: (Document, String) -> Unit,
+    onOpenFile: () -> Unit = {},
     onSettings: () -> Unit = {},
 ) {
     var renameTarget by remember { mutableStateOf<Document?>(null) }
@@ -101,6 +103,13 @@ fun DocumentListScreen(
                     )
                 },
                 actions = {
+                    IconButton(onClick = onOpenFile) {
+                        Icon(
+                            imageVector = Icons.Default.FileOpen,
+                            contentDescription = "Open file",
+                            tint = TextMuted,
+                        )
+                    }
                     IconButton(onClick = onNew) {
                         Icon(
                             imageVector = Icons.Default.Add,

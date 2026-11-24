@@ -1,5 +1,6 @@
 package com.stellartimelock.write
 
+import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -26,6 +27,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.stellartimelock.write.data.WriteViewModel
+import com.stellartimelock.write.docs.DocEdit
 import com.stellartimelock.write.ui.layout.WriteWindowInsets
 import com.stellartimelock.write.ui.screens.DocumentEditorScreen
 import com.stellartimelock.write.ui.screens.DocumentListScreen
@@ -54,11 +56,20 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(AndroidColor.parseColor("#161B22")),
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.parseColor("#0D1117")),
         )
+        if (savedInstanceState == null) {
+            viewModel.openIncoming(intent)
+        }
         setContent {
             WriteTheme {
                 WriteApp(viewModel = viewModel)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        viewModel.openIncoming(intent)
     }
 }
 
@@ -80,6 +91,7 @@ private fun WriteApp(viewModel: WriteViewModel) {
     // True while the folder picker is open because the user tapped + before
     // choosing a folder; the new document is created once a folder is picked.
     var newAfterPick by rememberSaveable { mutableStateOf(false) }
+    var openAfterPick by rememberSaveable { mutableStateOf(false) }
 
     val openEditor: () -> Unit = {
         if (navController.currentDestination?.route != Route.EDITOR) {
@@ -92,10 +104,20 @@ private fun WriteApp(viewModel: WriteViewModel) {
         contract = ActivityResultContracts.OpenDocumentTree(),
     ) { uri ->
         val createAfter = newAfterPick
+        val waitingOpen = openAfterPick
         newAfterPick = false
+        openAfterPick = false
         if (uri != null) {
             viewModel.onRootPicked(uri, createAfter = createAfter) { openEditor() }
+        } else if (waitingOpen) {
+            viewModel.cancelPendingOpen()
         }
+    }
+
+    val openFile = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) viewModel.openExternal(uri)
     }
 
     // + (top bar, floating button, welcome button): with no folder chosen,
@@ -106,6 +128,21 @@ private fun WriteApp(viewModel: WriteViewModel) {
             folderPicker.launch(null)
         } else {
             viewModel.createDocument { openEditor() }
+        }
+    }
+
+    LaunchedEffect(state.needsFolder) {
+        if (state.needsFolder) {
+            viewModel.consumeNeedsFolder()
+            openAfterPick = true
+            folderPicker.launch(null)
+        }
+    }
+
+    LaunchedEffect(state.editorNonce) {
+        if (state.editorNonce > 0 && state.activeDoc != null) {
+            showIntro = false
+            openEditor()
         }
     }
 
@@ -144,6 +181,7 @@ private fun WriteApp(viewModel: WriteViewModel) {
                     },
                     onDelete = viewModel::deleteDocument,
                     onRename = { doc, name -> viewModel.renameDocument(doc, name) },
+                    onOpenFile = { openFile.launch(DocEdit.PICKER_MIME) },
                     onSettings = { navController.navigate(Route.SETTINGS) },
                 )
             }
@@ -157,9 +195,33 @@ private fun WriteApp(viewModel: WriteViewModel) {
                     state = state,
                     onBack = { navController.popBackStack() },
                     onContentChange = viewModel::onContentChange,
+                    onWordChange = viewModel::onWordChange,
                     onSave = viewModel::saveActive,
                 )
             }
+        }
+
+        if (state.confirmShrink) {
+            WriteAlertDialog(
+                onDismissRequest = { viewModel.dismissShrink() },
+                title = { Text("Save this smaller file?", color = TextPrimary) },
+                text = {
+                    Text(
+                        "This save is much smaller than the file. A backup is kept in StellarTimeLock backups/Write/Backups.",
+                        color = TextMuted,
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.confirmShrinkSave() }) {
+                        Text("Save", color = Accent)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { viewModel.dismissShrink() }) {
+                        Text("Cancel", color = TextMuted)
+                    }
+                },
+            )
         }
 
         if (state.askRepoint && !showIntro) {
