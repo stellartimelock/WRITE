@@ -40,8 +40,8 @@ android {
         minSdk = 26
         // Play requires API 36 for new apps / updates as of 31 Aug 2026.
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.8"
+        versionCode = 10
+        versionName = "1.9"
     }
 
     flavorDimensions += "distribution"
@@ -162,6 +162,13 @@ afterEvaluate {
         finalizedBy(copySideloadDebugApkForPcScript)
     }
     tasks.findByName("assembleDebug")?.finalizedBy(copySideloadDebugApkForPcScript)
+    if (tasks.findByName("testDebugUnitTest") == null) {
+        tasks.register("testDebugUnitTest") {
+            group = "verification"
+            description = "Sideload debug unit tests"
+            dependsOn("testSideloadDebugUnitTest")
+        }
+    }
 }
 
 dependencies {
@@ -177,5 +184,8 @@ dependencies {
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.documentfile)
+    // RTF read, same library FILES+ 2.6.2 uses (Apache-2.0). Not a dependency on FILES.
+    implementation(libs.rtfparserkit)
     debugImplementation(libs.androidx.ui.tooling)
+    testImplementation(libs.junit)
 }

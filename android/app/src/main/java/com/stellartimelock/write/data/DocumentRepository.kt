@@ -3,7 +3,16 @@ package com.stellartimelock.write.data
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import androidx.documentfile.provider.DocumentFile
+import com.stellartimelock.write.docs.BackupPaths
+import com.stellartimelock.write.docs.DocEdit
+import com.stellartimelock.write.docs.FileReplace
+import com.stellartimelock.write.docs.MoveNames
+import com.stellartimelock.write.docs.SafeSave
+import java.io.ByteArrayOutputStream
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 /**
  * All file I/O for the Write app.
@@ -13,6 +22,7 @@ import androidx.documentfile.provider.DocumentFile
  *     StellarTimeLock backups/
  *       Write/
  *         My Note.txt
+ *         Backups/         (a copy kept before a save replaces a file)
  *         recycler/        (reserved; Write has no trash today)
  *
  * If the user picks the "StellarTimeLock backups" folder itself, Write uses
@@ -36,8 +46,9 @@ class DocumentRepository(private val context: Context) {
         const val DIR_SUITE = "StellarTimeLock backups"
         const val DIR_WRITE = "Write"
         const val DIR_RECYCLER = "recycler"
+        const val DIR_BACKUPS = "Backups"
         private const val DIR_LEGACY_OS = "OS"
-        val SUPPORTED_EXTENSIONS = setOf("txt", "md")
+        private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
     }
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -98,6 +109,12 @@ class DocumentRepository(private val context: Context) {
         }
     }
 
+    /** Copies kept before a save replaces a file: StellarTimeLock backups/Write/Backups. */
+    fun ensureBackupDir(rootTreeUri: Uri): DocumentFile? {
+        val dir = ensureWriteDir(rootTreeUri) ?: return null
+        return dir.findFile(DIR_BACKUPS)?.takeIf { it.isDirectory } ?: dir.createDirectory(DIR_BACKUPS)
+    }
+
     /** Write's recycler folder, inside the Write folder (not created until needed). */
     fun recyclerDir(rootTreeUri: Uri, create: Boolean = false): DocumentFile? {
         val dir = ensureWriteDir(rootTreeUri) ?: return null
@@ -109,7 +126,7 @@ class DocumentRepository(private val context: Context) {
     fun legacyCopyDone(): Boolean = prefs.getBoolean(KEY_LEGACY_COPIED, false)
 
     /**
-     * Copy every .txt/.md file from <root>/OS/Write/ into the new Write folder.
+     * Copy every text, code, docx, odt, and rtf file from <root>/OS/Write/ into the new Write folder.
      * Originals are left exactly where they are. A file whose name already
      * exists in the new folder is skipped when the bytes match, otherwise it
      * is copied as "<name> (from OS).<ext>". Returns the number copied, or
@@ -127,23 +144,21 @@ class DocumentRepository(private val context: Context) {
         var copied = 0
         for (src in legacy.listFiles()) {
             val name = src.name ?: continue
-            val ext = name.substringAfterLast('.', "").lowercase()
-            if (!src.isFile || ext !in SUPPORTED_EXTENSIONS) continue
-            val bytes = context.contentResolver.openInputStream(src.uri)?.use { it.readBytes() } ?: return null
+            if (!src.isFile || !DocEdit.listable(name)) continue
+            val bytes = readBytes(src.uri) ?: return null
             val existing = dest.findFile(name)
             val targetName = if (existing == null) {
                 name
             } else {
-                val same = context.contentResolver.openInputStream(existing.uri)
-                    ?.use { it.readBytes() }?.contentEquals(bytes) == true
+                val same = readBytes(existing.uri)?.contentEquals(bytes) == true
                 if (same) continue
+                val ext = DocEdit.extension(name)
                 val base = name.substringBeforeLast('.')
-                if (dest.findFile("$base (from OS).$ext") != null) continue
-                "$base (from OS).$ext"
+                val renamed = if (ext.isEmpty()) "$base (from OS)" else "$base (from OS).$ext"
+                if (dest.findFile(renamed) != null) continue
+                renamed
             }
-            val mime = if (ext == "md") "text/markdown" else "text/plain"
-            val out = dest.createFile(mime, targetName) ?: return null
-            context.contentResolver.openOutputStream(out.uri, "wt")?.use { it.write(bytes) } ?: return null
+            if (writeNewFile(dest, targetName, bytes) == null) return null
             copied++
         }
         prefs.edit().putBoolean(KEY_LEGACY_COPIED, true).apply()
@@ -164,8 +179,7 @@ class DocumentRepository(private val context: Context) {
         val writeDir = ensureWriteDir(rootTreeUri) ?: return emptyList()
         return writeDir.listFiles()
             .filter { file ->
-                file.isFile && file.name?.substringAfterLast('.', "")
-                    ?.lowercase() in SUPPORTED_EXTENSIONS
+                file.isFile && file.name?.let { DocEdit.listable(it) } == true
             }
             .sortedBy { it.name?.lowercase() }
             .map { Document(name = it.name ?: "Untitled", uri = it.uri) }
@@ -182,9 +196,7 @@ class DocumentRepository(private val context: Context) {
      * Write [content] to an existing document identified by [uri].
      */
     fun writeDocument(uri: Uri, content: String) {
-        context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
-            out.writer().use { it.write(content) }
-        }
+        writeBytes(uri, content.toByteArray(Charsets.UTF_8))
     }
 
     /**
@@ -232,4 +244,157 @@ class DocumentRepository(private val context: Context) {
         ) ?: return null
         return Document(name = finalName, uri = newUri)
     }
+
+    // ── Open from the picker or another app ───────────────────────────────────
+
+    fun displayName(uri: Uri): String {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (index >= 0) {
+                    val name = cursor.getString(index)
+                    if (!name.isNullOrBlank()) return name.substringAfterLast('/')
+                }
+            }
+        }
+        return uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':') ?: "Opened.txt"
+    }
+
+    fun mimeType(uri: Uri): String = context.contentResolver.getType(uri).orEmpty()
+
+    /** Reads at most [cap] bytes. [CappedRead.truncated] is true when the file is longer. */
+    fun readCapped(uri: Uri, cap: Int): CappedRead? {
+        return try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                val out = ByteArrayOutputStream()
+                val buffer = ByteArray(8 * 1024)
+                var total = 0
+                var truncated = false
+                while (total <= cap) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    val room = cap + 1 - total
+                    if (n >= room) {
+                        out.write(buffer, 0, room)
+                        truncated = true
+                        break
+                    }
+                    out.write(buffer, 0, n)
+                    total += n
+                }
+                val bytes = out.toByteArray()
+                if (truncated && bytes.size > cap) CappedRead(bytes.copyOf(cap), true)
+                else CappedRead(bytes, truncated)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun findInWriteDir(rootTreeUri: Uri, uri: Uri): Document? =
+        listDocuments(rootTreeUri).firstOrNull { it.uri == uri }
+
+    /**
+     * Copy [bytes] into StellarTimeLock backups/Write. Same name and same bytes
+     * reuses the file already there. Never asks where to put it.
+     */
+    fun importIntoWrite(rootTreeUri: Uri, name: String, bytes: ByteArray): Document? {
+        val dir = ensureWriteDir(rootTreeUri) ?: return null
+        val safe = name.substringAfterLast('/').ifBlank { "Opened.txt" }
+        dir.findFile(safe)?.takeIf { it.isFile }?.let { existing ->
+            if (readBytes(existing.uri)?.contentEquals(bytes) == true) {
+                return Document(name = existing.name ?: safe, uri = existing.uri)
+            }
+        }
+        val finalName = MoveNames.allocate(dir.listFiles().mapNotNull { it.name }, safe)
+        val created = writeNewFile(dir, finalName, bytes) ?: return null
+        return Document(name = created.name ?: finalName, uri = created.uri)
+    }
+
+    /**
+     * Same order as [FileReplace.replace] (FILES commit d3ac731): backup under
+     * [BackupPaths.RELATIVE], write a temp file, check the size, then swap.
+     * A much smaller save returns [StoredSave.NeedsConfirm] until [confirmed].
+     */
+    fun replaceContents(rootTreeUri: Uri, target: Uri, bytes: ByteArray, confirmed: Boolean): StoredSave {
+        val name = DocumentFile.fromSingleUri(context, target)?.name
+            ?: return StoredSave.Failed("That file isn't there anymore.")
+        val original = readBytes(target) ?: return StoredSave.Failed("Couldn't read “$name”.")
+        if (!confirmed && SafeSave.needsConfirm(original.size.toLong(), bytes.size.toLong())) {
+            return StoredSave.NeedsConfirm
+        }
+        val dir = ensureWriteDir(rootTreeUri) ?: return StoredSave.Failed("Couldn't open Write's folder.")
+        val backups = ensureBackupDir(rootTreeUri)
+            ?: return StoredSave.Failed("Couldn't keep a backup under ${BackupPaths.RELATIVE}, so nothing was changed.")
+        val stamp = STAMP.format(LocalDateTime.now())
+        val backupName = MoveNames.allocate(
+            backups.listFiles().mapNotNull { it.name },
+            FileReplace.backupName(name, stamp),
+        )
+        if (writeNewFile(backups, backupName, original) == null) {
+            return StoredSave.Failed("Couldn't keep a backup of “$name”, so nothing was changed.")
+        }
+        val temp = writeNewFile(dir, ".$name.saving", bytes)
+            ?: writeNewFile(dir, "$name.saving", bytes)
+            ?: return StoredSave.Failed("Couldn't save “$name”. The original was left alone.")
+        val written = readBytes(temp.uri)
+        if (written == null || !written.contentEquals(bytes)) {
+            temp.delete()
+            return StoredSave.Failed("The save of “$name” came out the wrong size, so the original was left alone.")
+        }
+        if (!deleteQuietly(target)) {
+            temp.delete()
+            return StoredSave.Failed("Couldn't replace “$name”. The original was left alone.")
+        }
+        val renamed = try {
+            DocumentsContract.renameDocument(context.contentResolver, temp.uri, name)
+        } catch (_: Exception) {
+            null
+        }
+        if (renamed == null) {
+            temp.delete()
+            return StoredSave.Failed("Couldn't save “$name”. A backup is in ${BackupPaths.RELATIVE}.")
+        }
+        return StoredSave.Saved(renamed)
+    }
+
+    private fun readBytes(uri: Uri): ByteArray? =
+        try {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        } catch (_: Exception) {
+            null
+        }
+
+    private fun writeBytes(uri: Uri, bytes: ByteArray): Boolean =
+        try {
+            context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } != null
+        } catch (_: Exception) {
+            false
+        }
+
+    private fun writeNewFile(dir: DocumentFile, displayName: String, bytes: ByteArray): DocumentFile? {
+        val file = dir.createFile(DocEdit.mimeFor(displayName), displayName) ?: return null
+        if (!writeBytes(file.uri, bytes)) {
+            file.delete()
+            return null
+        }
+        return file
+    }
+
+    private fun deleteQuietly(uri: Uri): Boolean =
+        try {
+            DocumentsContract.deleteDocument(context.contentResolver, uri)
+        } catch (_: Exception) {
+            false
+        }
+}
+
+/** Bytes from a file that may be longer than Write will edit. */
+data class CappedRead(val bytes: ByteArray, val truncated: Boolean)
+
+/** Result of saving into StellarTimeLock backups/Write with a backup alongside. */
+sealed class StoredSave {
+    data class Saved(val uri: Uri) : StoredSave()
+    data object NeedsConfirm : StoredSave()
+    data class Failed(val message: String) : StoredSave()
 }
