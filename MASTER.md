@@ -341,9 +341,10 @@ Checklist:
 - [x] Privacy page live at https://stellartimelock.com/write/privacy/ (package, no-permission text and contact fixed in WALLET #56; links/feedback/opened-file notes added in WALLET #76, 2026-12-08)
 - [x] Open source prep (2026-12-08): MIT `LICENSE` (Copyright 2026 Stellar TimeLock LLC), public `README.md`, secret scan of full history and tree (clean), `.gitignore` covers keystores, `local.properties`, `.env`, APK/AAB and build output
 - [x] Slim StellarTimeLock promo banner at the bottom of the document list (`WritePromoBanner`, opens https://stellartimelock.com; not in the editor)
-- [ ] Owner: pick a Play-accepted release/upload key (the house key is an Android debug cert and Play rejects it), then build and upload the AAB
-- [ ] Owner: Play developer account, two or more phone screenshots
-- [ ] Owner: make the repo public (nothing blocks it after the final read-through)
+- [x] Play upload key chosen (2026-12-08): the Stellar Timelock upload key (cert SHA-256 `68:23:54:03…2C:74`), not the house key (Play rejects the Android debug cert). The PC passes it to `bundlePlayRelease` through the four `WRITE_*` env vars, taking the passwords from `STL_UPLOAD_*` in the PC's `~/.gradle/gradle.properties`. Nothing is stored in the repo. Phone/sideload builds stay on the house key.
+- [x] `WRITE-1.9.1-play.aab` built from main `68b65f8` with that key; signer verified `68:23:54:03…2C:74`. Not uploaded.
+- [ ] Owner: Play developer account, two or more phone screenshots, upload the AAB
+- [ ] Owner: confirm the repo may go public (history still contains an old personal contact email in the Play docs and privacy policy, now removed from the current tree)
 
 ### Android project structure
 
@@ -412,7 +413,7 @@ On `main` as of 2026-12-08.
 | #16 | — | Save path `StellarTimeLock backups/Write/`, copy-only OS/Write import, one-time repoint prompt; 1.8 (9) |
 | [#17](https://github.com/stellartimelock/WRITE/pull/17) | `d718884` | Open and edit text, code, docx, odt, and rtf; backups in `Write/Backups`; 1.9 (10) |
 | [#18](https://github.com/stellartimelock/WRITE/pull/18) | `0557c45` | R8 `dontwarn javax.xml.stream` so the release build works |
-| #19 | — | MIT license, public README, privacy/Play docs for free and open source, bottom StellarTimeLock promo banner; 1.9.1 (11) |
+| [#19](https://github.com/stellartimelock/WRITE/pull/19) | `68b65f8` | MIT license, public README, privacy/Play docs for free and open source, bottom StellarTimeLock promo banner; 1.9.1 (11) |
 
 ---
 
