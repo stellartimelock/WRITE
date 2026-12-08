@@ -1,8 +1,34 @@
+# dependencies and build output
 node_modules/
 dist/
 dist-ssr/
 out/
+build/
+.gradle/
+.cxx/
 *.log
 *.local
 .DS_Store
 Thumbs.db
+
+# secrets: never commit these
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+keystore.properties
+local.properties
+.env
+.env.*
+!.env.example
+secrets/
+
+# built apps
+*.apk
+*.aab
+*.apks
+
+# editors
+.idea/
+*.iml

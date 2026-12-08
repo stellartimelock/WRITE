@@ -1,6 +1,6 @@
 # Write — Google Play pack
 
-Plain answers and artwork for listing Write on Google Play. The app is **free** and has **no ads**.
+Plain answers and artwork for listing Write on Google Play. The app is **free and open source** (MIT, https://github.com/stellartimelock/WRITE) and has **no ads**.
 
 Start here, then open the other files in this folder as Play Console asks for each item.
 
@@ -8,9 +8,10 @@ Start here, then open the other files in this folder as Play Console asks for ea
 
 - App name: **Write**
 - Package: `com.stellartimelock.write`
-- Version name: **1.4**
-- Version code: **5**
-- Price: Free
+- Version name: **1.9.1**
+- Version code: **11**
+- Price: Free (open source, MIT)
+- Contact: stellartimelock@gmail.com
 - Category: Productivity
 - Contains ads: No
 
@@ -28,15 +29,16 @@ Start here, then open the other files in this folder as Play Console asks for ea
 
 Privacy policy (host this on the web and paste the URL into Play Console):
 
+- Live: https://stellartimelock.com/write/privacy/
 - `docs/privacy-policy.md`
 - `docs/privacy-policy.html`
 
 ## How to build the Play file (on the PC)
 
-The Play file is an **AAB** (Android App Bundle). Build it on the PC that has the house key.
+The Play file is an **AAB** (Android App Bundle). Build it on a machine that has your release key.
 
 ```bash
-export WRITE_KEYSTORE=/path/to/house.keystore
+export WRITE_KEYSTORE=/path/to/your-release.keystore
 export WRITE_KEY_ALIAS=your-alias
 export WRITE_STORE_PASSWORD=...
 export WRITE_KEY_PASSWORD=...
@@ -48,15 +50,15 @@ The file to upload:
 
 `android/app/build/outputs/bundle/playRelease/app-play-release.aab`
 
-Do not create a new key. Do not put the key path or passwords in git.
+Use a Play upload key (not an Android debug key; Play rejects those). Do not put the key path or passwords in git.
 
-## What Isaac still needs to do
+## What the owner still needs to do
 
 1. A Google Play developer account (one-time Google fee).
-2. Host `docs/privacy-policy.html` somewhere public and paste that URL into Play Console.
+2. Paste https://stellartimelock.com/write/privacy/ into Play Console (the page is live).
 3. Take **at least two phone screenshots** of Write running (list screen and editor) and upload them.
 4. Upload `icon-512.png` and `feature-graphic-1024x500.png`.
-5. On the PC, set the four `WRITE_*` values and run `./gradlew bundlePlayRelease`.
+5. Set the four `WRITE_*` values to a Play-accepted release key and run `./gradlew bundlePlayRelease`.
 6. Upload the AAB and copy the answers from the files in this folder.
 
 The feature graphic is a simple stand-in. You can replace it later with a nicer one (still 1024×500).

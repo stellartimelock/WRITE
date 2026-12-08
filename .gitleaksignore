@@ -1,0 +1,3 @@
+# False positives: public signing-certificate fingerprint (SHA-256), not a secret.
+e0516e99b9213a438891d5f0293722485fe95d35:MASTER.md:generic-api-key:212
+MASTER.md:generic-api-key:214
