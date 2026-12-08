@@ -1,6 +1,6 @@
 # Play Console declarations — Write
 
-Other questions Play usually asks. If a screen is not listed, the safe default for Write is **No** / **Not applicable**, because the app has no account, no ads, no internet, and no special device access.
+Other questions Play usually asks. If a screen is not listed, the safe default for Write is **No** / **Not applicable**, because the app has no account, no ads, no internet, and no special device access. Write is free and open source (MIT).
 
 ## App access / login
 
@@ -51,7 +51,7 @@ The app declares **no user-facing permissions** (no storage, internet, camera, l
 
 The built app also contains one AndroidX **signature** permission that users never see: `com.stellartimelock.write.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. That is an internal library guard, not something Play treats as storage or internet access.
 
-It uses the system folder picker. The user chooses one folder. That is not a Play “storage permission” declaration.
+It uses the system folder picker. The user chooses one folder. That is not a Play “storage permission” declaration. It opens external links (stellartimelock.com, the privacy page) in the browser only when tapped, and the Send feedback button opens the mail app; neither needs a permission.
 
 Do **not** add:
 
@@ -81,7 +81,7 @@ Do **not** add:
 
 | Question | Answer |
 |----------|--------|
-| Free or paid | **Free** |
+| Free or paid | **Free** (open source, MIT) |
 | Contains ads | **No** |
 | Category | **Productivity** |
 
@@ -91,8 +91,10 @@ See `target-audience.md`. Not designed for children. Target 18+.
 
 ## Privacy policy
 
-Required. Host `docs/privacy-policy.html` and paste the public URL.
+Required. Live at https://stellartimelock.com/write/privacy/ (source: `docs/privacy-policy.html`). Paste that URL.
 
 ## Contact
 
-Email: isaacdschuster@gmail.com
+Email: stellartimelock@gmail.com
+
+Source code (public, MIT): https://github.com/stellartimelock/WRITE
