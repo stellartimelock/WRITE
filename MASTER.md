@@ -344,7 +344,10 @@ Checklist:
 - [x] Play upload key chosen (2026-12-08): the Stellar Timelock upload key (cert SHA-256 `68:23:54:03…2C:74`), not the house key (Play rejects the Android debug cert). The PC passes it to `bundlePlayRelease` through the four `WRITE_*` env vars, taking the passwords from `STL_UPLOAD_*` in the PC's `~/.gradle/gradle.properties`. Nothing is stored in the repo. Phone/sideload builds stay on the house key.
 - [x] `WRITE-1.9.1-play.aab` built from main `68b65f8` with that key; signer verified `68:23:54:03…2C:74`. Not uploaded.
 - [ ] Owner: Play developer account, two or more phone screenshots, upload the AAB
-- [ ] Owner: confirm the repo may go public (history still contains an old personal contact email in the Play docs and privacy policy, now removed from the current tree)
+- [x] Isaac OK'd (2026-12-08 9:50 AM AZ): scrub the old personal contact email from history, then make the repo public
+- [x] History scrub (2026-12-08): `git filter-repo --replace-text` replaced the old personal Gmail with stellartimelock@gmail.com in all 19 branches (file contents only; commit messages and author emails never had it). Pre-scrub backup: box `/workspace/backups/WRITE-prescrub-20261208/` (mirror + bundle)
+- [x] Rewritten main: `20411e9` (was `0da5055`). Fresh clone of all branches: no match for the old email; gitleaks finds only the public cert-fingerprint false positive in MASTER.md
+- [ ] Still private: GitHub keeps old PR refs (`refs/pull/12`–`20`) that hold the old commits with the email, and old commit SHAs are still fetchable by SHA. Those can only be purged by GitHub Support
 
 ### Android project structure
 
