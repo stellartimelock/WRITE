@@ -187,7 +187,7 @@ web/
 
 ## Android app
 
-One installable Android documents app, built with **Kotlin + Jetpack Compose + Material 3**. Package id is locked: `com.stellartimelock.write`. Version is **1.9** (`versionCode` 10). Source lives in `android/` only — there is no second Android app.
+One installable Android documents app, built with **Kotlin + Jetpack Compose + Material 3**. Package id is locked: `com.stellartimelock.write`. Version is **1.9.1** (`versionCode` 11). Source lives in `android/` only — there is no second Android app.
 
 **No wallet seed or private key is stored by Write at any time.**
 
@@ -206,8 +206,8 @@ One installable Android documents app, built with **Kotlin + Jetpack Compose + M
 ### Identity and signing
 
 - **applicationId / namespace:** `com.stellartimelock.write` (same for sideload and Play — no suffix)
-- **versionName:** `1.9`
-- **versionCode:** `10`
+- **versionName:** `1.9.1`
+- **versionCode:** `11`
 - **Launcher activity (fully qualified):** `com.stellartimelock.write.MainActivity`
 - **Launch intent for another app (FILES+):** `packageManager.getLaunchIntentForPackage("com.stellartimelock.write")` — that is `ACTION_MAIN` / `CATEGORY_LAUNCHER`. 1.9 also accepts `ACTION_VIEW` and `ACTION_EDIT` for text, code, docx, odt, and rtf.
 - **Launcher icon:** Theme’s official mark — a black line drawing of a sheet of paper (dog-eared corner and three lines) with a pencil. The adaptive foreground is that artwork on a transparent background, in density buckets under `res/drawable-mdpi` through `res/drawable-xxxhdpi`. The adaptive background is white, so the drawing stays clear on light and dark home screens. The Play Store 512×512 icon is the same artwork on white (`docs/play-store/icon-512.png`).
@@ -242,6 +242,8 @@ What that commit did (already on `main`; do not re-implement):
 - Welcome, empty state, dialogs, and long editor documents scroll.
 - List / editor type sizes stay 17.sp / 18.sp; font scale is not capped.
 - The `by StellarTimeLock` credit sits in that same content area (above the nav bar). On the list it stays left of the + button. It is not in the title bar. Same on sideload and Play (shared `src/main`).
+
+- **Promo banner (1.9.1):** `WritePromoBanner` is the Scaffold bottom bar on the document list only: "Free and open source · more from StellarTimeLock ›" in the same brand style as the credit (12.sp, #0D1117 background, 1.dp divider, painted under the nav bar). Tap opens `Branding.SITE_URL` in the browser. Not in the editor, so it never crowds typing.
 
 Helpers live only in this app (`android/.../ui/layout/`). They are not a shared Stellar layout.
 
@@ -329,17 +331,19 @@ Checklist:
 
 - [x] `play` flavor, `bundlePlayRelease`, package id unchanged
 - [x] House-key signing from `WRITE_*` env / Gradle properties (no key in git)
-- [x] Version **1.9** / `versionCode` **10**
+- [x] Version **1.9.1** / `versionCode` **11**
 - [x] No storage / internet permissions; scoped storage only (SAF)
 - [x] `targetSdk` 36 (current Play requirement for new uploads)
 - [x] Privacy policy (no account, no ads, no analytics, no network)
 - [x] Store listing, Data safety, content rating, 18+ audience, declarations
 - [x] 512×512 store icon and a simple 1024×500 feature graphic
 - [x] Quiet `by StellarTimeLock` credit on the document list and editor (not in the top bar; both flavors)
-- [ ] Isaac: Play developer account
-- [ ] Isaac: put `docs/privacy-policy.html` live at https://stellartimelock.com/write/privacy/ (404 as of 2026-10-16) and paste that URL in Play Console
-- [ ] Isaac: two or more phone screenshots
-- [ ] Isaac: on the PC, set `WRITE_*` and run `./gradlew bundlePlayRelease`, then upload the AAB
+- [x] Privacy page live at https://stellartimelock.com/write/privacy/ (package, no-permission text and contact fixed in WALLET #56; links/feedback/opened-file notes added in WALLET #76, 2026-12-08)
+- [x] Open source prep (2026-12-08): MIT `LICENSE` (Copyright 2026 Stellar TimeLock LLC), public `README.md`, secret scan of full history and tree (clean), `.gitignore` covers keystores, `local.properties`, `.env`, APK/AAB and build output
+- [x] Slim StellarTimeLock promo banner at the bottom of the document list (`WritePromoBanner`, opens https://stellartimelock.com; not in the editor)
+- [ ] Owner: pick a Play-accepted release/upload key (the house key is an Android debug cert and Play rejects it), then build and upload the AAB
+- [ ] Owner: Play developer account, two or more phone screenshots
+- [ ] Owner: make the repo public (nothing blocks it after the final read-through)
 
 ### Android project structure
 
@@ -387,7 +391,7 @@ android/
 
 ## What merged
 
-On `main` as of 2026-10-16.
+On `main` as of 2026-12-08.
 
 | PR | Merge commit | What landed |
 |----|--------------|-------------|
@@ -406,8 +410,10 @@ On `main` as of 2026-10-16.
 | [#14](https://github.com/stellartimelock/WRITE/pull/14) | `44d9817` | Settings, feedback, welcome page; 1.6 (7) |
 | [#15](https://github.com/stellartimelock/WRITE/pull/15) | `5a8b073` | Privacy URL stellartimelock.com/write/privacy/; 1.7 (8) |
 | #16 | — | Save path `StellarTimeLock backups/Write/`, copy-only OS/Write import, one-time repoint prompt; 1.8 (9) |
-| — | — | Open and edit text, code, docx, odt, and rtf; backups in `Write/Backups`; 1.9 (10) |
+| [#17](https://github.com/stellartimelock/WRITE/pull/17) | `d718884` | Open and edit text, code, docx, odt, and rtf; backups in `Write/Backups`; 1.9 (10) |
+| [#18](https://github.com/stellartimelock/WRITE/pull/18) | `0557c45` | R8 `dontwarn javax.xml.stream` so the release build works |
+| #19 | — | MIT license, public README, privacy/Play docs for free and open source, bottom StellarTimeLock promo banner; 1.9.1 (11) |
 
 ---
 
-*Last updated: 2026-11-24*
+*Last updated: 2026-12-08*
