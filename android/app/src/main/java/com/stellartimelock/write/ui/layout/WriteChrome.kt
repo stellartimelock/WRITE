@@ -1,6 +1,7 @@
 package com.stellartimelock.write.ui.layout
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -111,6 +113,60 @@ fun WriteCredit(modifier: Modifier = Modifier) {
             .background(Background)
             .padding(horizontal = 16.dp, vertical = 6.dp),
     )
+}
+
+/**
+ * Slim StellarTimeLock promo pinned to the bottom of the document list.
+ * Same brand look as [WriteCredit]. Tapping it opens stellartimelock.com in
+ * the browser (the only action). Keeps the nav-bar area painted #0D1117.
+ * Not shown in the editor so it never competes with typing or the keyboard.
+ */
+@Composable
+fun WritePromoBanner(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val line = buildAnnotatedString {
+        withStyle(SpanStyle(color = BrandTextSecondary, fontWeight = FontWeight.Normal)) {
+            append("Free and open source \u00B7 more from ")
+        }
+        withStyle(
+            SpanStyle(
+                color = BrandText,
+                fontWeight = FontWeight.ExtraBold,
+                shadow = Shadow(color = BrandTealGlow, blurRadius = 8f),
+            )
+        ) {
+            append(Branding.BRAND)
+        }
+        withStyle(SpanStyle(color = BrandTextSecondary, fontWeight = FontWeight.Normal)) {
+            append("  \u203A")
+        }
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Background),
+    ) {
+        HorizontalDivider(color = Border, thickness = 1.dp)
+        Text(
+            text = line,
+            fontSize = 12.sp,
+            letterSpacing = 0.2.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClickLabel = "Open stellartimelock.com", onClick = onClick)
+                .windowInsetsPadding(WriteWindowInsets.horizontal)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .heightIn(min = 20.dp),
+        )
+        Spacer(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsBottomHeight(WriteWindowInsets.bottom)
+                .background(Background),
+        )
+    }
 }
 
 private val BrandText = Color(0xFFE7EBF3)

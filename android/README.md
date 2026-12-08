@@ -3,7 +3,9 @@
 An installable Android documents app that matches the desktop Write product.
 
 Package id (locked): `com.stellartimelock.write`
-Version: **1.4** (`versionCode` 5)
+Version: **1.9.1** (`versionCode` 11)
+
+Free and open source (MIT). See the repo root `README.md` and `LICENSE`.
 
 ## Requirements
 
@@ -15,16 +17,16 @@ Version: **1.4** (`versionCode` 5)
 
 | What | Command | Result |
 |------|---------|--------|
-| Phone sideload (same as before) | `./gradlew assembleDebug` | `app/build/outputs/apk/debug/app-debug.apk` |
+| Phone sideload | `./gradlew assembleDebug` | `app/build/outputs/apk/debug/app-debug.apk` |
 | Google Play upload | `./gradlew bundlePlayRelease` | `app/build/outputs/bundle/playRelease/app-play-release.aab` |
 
 The sideload debug APK is unchanged for the PC script `build-apk.sh`.
 
 ### Play signing (PC only)
 
-The Play file must be signed with the **existing house key**. Do not create a new key. Do not commit the keystore or any password.
+The Play file must be signed with your own release (upload) key. Play rejects Android debug keys. Never commit the keystore or any password.
 
-On the PC, set these, then run the Play command:
+Set these, then run the Play command:
 
 ```bash
 export WRITE_KEYSTORE=/path/to/house.keystore
@@ -40,6 +42,8 @@ You can put the same four names in `~/.gradle/gradle.properties` instead of expo
 If any of those are missing, the Play build stops with a clear error. It will not sign with a debug key.
 
 ## Features
+
+_Summary for 1.4; see the root `README.md` and `MASTER.md` for the current list (docx/odt/rtf, backups, Settings, welcome page, StellarTimeLock banner)._
 
 - **Dark theme** — matches the desktop/web colour palette exactly
 - **Large text** — 18 sp monospace in the editor, 17 sp in the document list

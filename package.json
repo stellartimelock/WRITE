@@ -2,6 +2,7 @@
   "name": "write",
   "version": "0.1.0",
   "description": "Write — documents app for Stellar OS",
+  "license": "MIT",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",

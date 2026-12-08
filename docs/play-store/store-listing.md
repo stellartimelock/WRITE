@@ -8,10 +8,10 @@ Write
 
 ## Short description
 
-80 characters or fewer. This one is 76:
+80 characters or fewer. This one is 78:
 
 ```
-Write text and Markdown files on your phone. They stay in a folder you pick.
+Free, open-source documents app. Text, Markdown, Word and more, on your phone.
 ```
 
 ## Full description
@@ -19,19 +19,24 @@ Write text and Markdown files on your phone. They stay in a folder you pick.
 Under 4000 characters:
 
 ```
-Write is a simple documents app for your phone.
+Write is a free, open-source documents app for your phone.
 
-Pick a folder. Write saves your documents there, in a folder named OS/Write. You can create, open, edit, rename, and delete .txt and .md files.
+Pick a folder. Write saves your documents there, in a folder named StellarTimeLock backups/Write. You can create, open, edit, rename, and delete text and Markdown files, code files, and Word (.docx), OpenDocument (.odt) and Rich Text (.rtf) documents.
 
-Your documents stay on your device. Write does not create an account, does not show ads, and does not use the internet.
+Your documents stay on your device. Write has no account, no ads, no tracking, and no internet access. It asks for no permissions at all.
+
+Before a save replaces a file, Write keeps the previous version in a Backups folder next to your documents.
 
 How to start
 1. Open Write.
 2. Choose a folder (or tap + and choose a folder).
-3. Write creates OS/Write inside that folder if it is missing.
+3. Write creates StellarTimeLock backups/Write inside that folder if it is missing.
 4. Tap + to make a new document. Tap a name to edit it.
 
-Write is free.
+Free and open source
+Write is free and always will be. The full source code is public under the MIT license: https://github.com/stellartimelock/WRITE
+
+Write is made by StellarTimeLock (https://stellartimelock.com).
 
 Contact: stellartimelock@gmail.com
 ```
@@ -51,3 +56,9 @@ Free
 ## Contains ads
 
 No
+
+## Source code and licence
+
+- Source: https://github.com/stellartimelock/WRITE
+- License: MIT (Copyright 2026 Stellar TimeLock LLC)
+- Privacy policy: https://stellartimelock.com/write/privacy/
