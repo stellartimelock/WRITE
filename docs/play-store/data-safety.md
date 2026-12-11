@@ -33,13 +33,13 @@ For every group Play lists, choose **No** / not collected / not shared:
 
 ## Why this matches the code
 
-Checked in the Android app (`android/`) for 1.9.1:
+Checked in the Android app (`android/`) for 1.9.2:
 
 - **No permissions.** The manifest declares none. No `INTERNET`, no storage, no camera, no location. (The built app also carries one internal AndroidX signature permission, `com.stellartimelock.write.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, that users never see and that grants no data access.)
 - No analytics (no Firebase, no Google Analytics), no crash reporting, no ads SDK, no account.
 - Files are read and written only through the folder the user picks (Storage Access Framework), or a single file another app hands to Write ("Open with").
 - The only on-device settings are which folder was picked and whether the welcome page is hidden.
-- **Links:** the app opens https://stellartimelock.com and the privacy policy page in the user's browser **only when the user taps them**. The app itself makes no network request.
+- **Links:** the app opens https://stellartimelock.com, the privacy policy page and the terms of use page (https://stellartimelock.com/write/terms/) in the user's browser **only when the user taps them**. The app itself makes no network request.
 - **Send feedback:** opens the user's mail app with a draft to stellartimelock@gmail.com (app version, phone model, Android version). The user decides whether to send it. Write sends nothing and does not collect this data. Because the user sends it from their own mail app, Play's "collected" definition does not apply.
 
 Android itself may back up app settings if the user has device backup on. Write does not upload documents.

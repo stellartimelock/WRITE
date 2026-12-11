@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.ui.graphics.vector.ImageVector
 import android.os.Build
 import androidx.compose.material3.Divider
@@ -41,7 +42,7 @@ import com.stellartimelock.write.ui.theme.Border
 import com.stellartimelock.write.ui.theme.TextMuted
 import com.stellartimelock.write.ui.theme.TextPrimary
 
-/** Small Settings screen: privacy policy link and app version. */
+/** Small Settings screen: privacy policy, terms of use, feedback, about, and app version. */
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onShowIntro: () -> Unit = {}) {
     val context = LocalContext.current
@@ -75,6 +76,10 @@ fun SettingsScreen(onBack: () -> Unit, onShowIntro: () -> Unit = {}) {
             WriteCredit()
             SettingsRow(Icons.Default.PrivacyTip, "Privacy policy", external = true) {
                 openUri(context, Intent(Intent.ACTION_VIEW, Uri.parse(Branding.PRIVACY_POLICY_URL)))
+            }
+            Divider(color = Border)
+            SettingsRow(Icons.Default.Gavel, "Terms of use", external = true) {
+                openUri(context, Intent(Intent.ACTION_VIEW, Uri.parse(Branding.TERMS_URL)))
             }
             Divider(color = Border)
             SettingsRow(Icons.Default.Feedback, "Send feedback", external = true) {

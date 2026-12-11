@@ -15,6 +15,9 @@ object Branding {
      */
     const val PRIVACY_POLICY_URL = "https://stellartimelock.com/write/privacy/"
 
+    /** Public terms of use on stellartimelock.com. */
+    const val TERMS_URL = "https://stellartimelock.com/write/terms/"
+
     const val FEEDBACK_EMAIL = "stellartimelock@gmail.com"
     const val SITE_URL = "https://stellartimelock.com"
     const val PLAY_URL = "https://play.google.com/store/apps/details?id=com.stellartimelock.write"

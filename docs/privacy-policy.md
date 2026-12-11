@@ -37,7 +37,7 @@ The Android app has **no `INTERNET` permission**. It has no analytics or crash-r
 
 ## Links, email and other apps
 
-- Write opens a link (for example stellartimelock.com or this privacy policy) in your browser **only when you tap it**. Write itself sends nothing.
+- Write opens a link (for example stellartimelock.com, this privacy policy or the terms of use) in your browser **only when you tap it**. Write itself sends nothing.
 - **Send feedback** opens your email app with a message addressed to stellartimelock@gmail.com. It includes the app version, your phone model and your Android version so we can help. Nothing is sent unless you press send in your email app.
 - Other apps can ask Write to open a document you chose. Write reads only that file.
 

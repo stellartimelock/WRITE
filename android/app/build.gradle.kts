@@ -40,8 +40,8 @@ android {
         minSdk = 26
         // Play requires API 36 for new apps / updates as of 31 Aug 2026.
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.9.1"
+        versionCode = 12
+        versionName = "1.9.2"
     }
 
     flavorDimensions += "distribution"
