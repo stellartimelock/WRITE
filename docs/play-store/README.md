@@ -8,8 +8,8 @@ Start here, then open the other files in this folder as Play Console asks for ea
 
 - App name: **Write**
 - Package: `com.stellartimelock.write`
-- Version name: **1.9.1**
-- Version code: **11**
+- Version name: **1.9.2**
+- Version code: **12**
 - Price: Free (open source, MIT)
 - Contact: stellartimelock@gmail.com
 - Category: Productivity

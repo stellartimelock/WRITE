@@ -187,7 +187,7 @@ web/
 
 ## Android app
 
-One installable Android documents app, built with **Kotlin + Jetpack Compose + Material 3**. Package id is locked: `com.stellartimelock.write`. Version is **1.9.1** (`versionCode` 11). Source lives in `android/` only — there is no second Android app.
+One installable Android documents app, built with **Kotlin + Jetpack Compose + Material 3**. Package id is locked: `com.stellartimelock.write`. Version is **1.9.2** (`versionCode` 12). Source lives in `android/` only — there is no second Android app.
 
 **No wallet seed or private key is stored by Write at any time.**
 
@@ -206,8 +206,8 @@ One installable Android documents app, built with **Kotlin + Jetpack Compose + M
 ### Identity and signing
 
 - **applicationId / namespace:** `com.stellartimelock.write` (same for sideload and Play — no suffix)
-- **versionName:** `1.9.1`
-- **versionCode:** `11`
+- **versionName:** `1.9.2`
+- **versionCode:** `12`
 - **Launcher activity (fully qualified):** `com.stellartimelock.write.MainActivity`
 - **Launch intent for another app (FILES+):** `packageManager.getLaunchIntentForPackage("com.stellartimelock.write")` — that is `ACTION_MAIN` / `CATEGORY_LAUNCHER`. 1.9 also accepts `ACTION_VIEW` and `ACTION_EDIT` for text, code, docx, odt, and rtf.
 - **Launcher icon:** Theme’s official mark — a black line drawing of a sheet of paper (dog-eared corner and three lines) with a pencil. The adaptive foreground is that artwork on a transparent background, in density buckets under `res/drawable-mdpi` through `res/drawable-xxxhdpi`. The adaptive background is white, so the drawing stays clear on light and dark home screens. The Play Store 512×512 icon is the same artwork on white (`docs/play-store/icon-512.png`).
@@ -252,7 +252,7 @@ Helpers live only in this app (`android/.../ui/layout/`). They are not a shared 
 - **Document list screen** — lists text, code, `.docx`, `.odt`, and `.rtf` in `StellarTimeLock backups/Write/`; rename and delete inline. Open (file picker) accepts those types.
 - **Editor screen** — text and code keep the monospace `BasicTextField`. docx, odt, and rtf add a slim B / I / U / H1 / H2 / bullet / numbered strip and a normal font. Files that can't be saved safely open read-only with a muted note. Word count + character count stay in the status bar.
 - **Credit** — small brand-styled `by StellarTimeLock` centered at the top of the list, editor, Settings and welcome screens (not in the top bar). Sideload and Play both show it.
-- **Settings** (gear on the list) — Privacy policy (opens https://stellartimelock.com/write/privacy/), Send feedback (mailto stellartimelock@gmail.com with version/device/Android), About Write (reopens the welcome page), version line.
+- **Settings** (gear on the list) — Privacy policy (opens https://stellartimelock.com/write/privacy/), Terms of use (1.9.2, opens https://stellartimelock.com/write/terms/, WALLET #82), Send feedback (mailto stellartimelock@gmail.com with version/device/Android), About Write (reopens the welcome page), version line.
 - **Welcome page** on open — what Write does, StellarTimeLock promo (stellartimelock.com and Play listing buttons), Got it / Don't show again.
 - **New (+)** — the top-bar + and the floating + both create `Untitled.txt` (auto-numbered) under `StellarTimeLock backups/Write/` (created if missing) and open it in the editor. With no folder chosen yet, + opens the folder picker and creates the document once a folder is picked. If a saved folder has lost its permission, Write forgets it and asks for the folder again; a failed create shows a message instead of doing nothing (fixed in 1.1)
 - **Save** — writes into `StellarTimeLock backups/Write/` via a temp file, after copying the previous bytes to `StellarTimeLock backups/Write/Backups/`. A much smaller save asks first. Dirty dot is accent blue, save icon turns green when unsaved. Format code is copied from FILES commit `d3ac731` (PR #48); Write does not depend on FILES.
@@ -331,7 +331,7 @@ Checklist:
 
 - [x] `play` flavor, `bundlePlayRelease`, package id unchanged
 - [x] House-key signing from `WRITE_*` env / Gradle properties (no key in git)
-- [x] Version **1.9.1** / `versionCode` **11**
+- [x] Version **1.9.2** / `versionCode` **12**
 - [x] No storage / internet permissions; scoped storage only (SAF)
 - [x] `targetSdk` 36 (current Play requirement for new uploads)
 - [x] Privacy policy (no account, no ads, no analytics, no network)
@@ -417,8 +417,10 @@ On `main` as of 2026-12-08.
 | #16 | — | Save path `StellarTimeLock backups/Write/`, copy-only OS/Write import, one-time repoint prompt; 1.8 (9) |
 | [#17](https://github.com/stellartimelock/WRITE/pull/17) | `d718884` | Open and edit text, code, docx, odt, and rtf; backups in `Write/Backups`; 1.9 (10) |
 | [#18](https://github.com/stellartimelock/WRITE/pull/18) | `0557c45` | R8 `dontwarn javax.xml.stream` so the release build works |
-| [#19](https://github.com/stellartimelock/WRITE/pull/19) | `68b65f8` | MIT license, public README, privacy/Play docs for free and open source, bottom StellarTimeLock promo banner; 1.9.1 (11) |
+| [#19](https://github.com/stellartimelock/WRITE/pull/19) | `d68734c` | MIT license, public README, privacy/Play docs for free and open source, bottom StellarTimeLock promo banner; 1.9.1 (11) |
+| #20–#22 | — | MASTER notes, history email scrub, `.gitleaksignore` refresh; repo public 2026-12-11 |
+| #23 | — | Terms of use row in Settings (opens stellartimelock.com/write/terms/); 1.9.2 (12) |
 
 ---
 
-*Last updated: 2026-12-08*
+*Last updated: 2026-12-11*
