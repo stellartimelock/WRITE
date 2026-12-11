@@ -1,3 +1,7 @@
-# False positives: public signing-certificate fingerprint (SHA-256), not a secret.
-e0516e99b9213a438891d5f0293722485fe95d35:MASTER.md:generic-api-key:212
+# False positives: public signing-certificate fingerprint (SHA-256) in MASTER.md, not a secret. Refreshed after the 2026-12-08 history rewrite.
+1894509bcd03c7be510ea01f62f71991130ee561:MASTER.md:generic-api-key:207
+18e3bc0026c4c76e9a5b851d38e6aeeeed30eafd:MASTER.md:generic-api-key:204
+42a2cdf1a501b9a6aba85832dcaedd265d697429:MASTER.md:generic-api-key:204
+46b9bd384e736e027859a332bad4e0068606ac9f:MASTER.md:generic-api-key:207
 MASTER.md:generic-api-key:214
+MASTER.md:generic-api-key:212
